@@ -1,3 +1,4 @@
+import portraitImage from "../../images/claire/portrait_claire.jpeg";
 import type { Cv } from "../../types";
 
 const lr = "  ";
@@ -14,7 +15,13 @@ const myCv: Cv = {
   address1: "",
   address2: "London, UK",
 
-  portrait: [],
+  portrait: [
+    {
+      src: portraitImage,
+      width: 5712,
+      height: 4284,
+    },
+  ],
 
   profile: `Strategic and hands-on leader with over **15 years** of experience in **digital advertising**, driven by a passion for operational excellence, efficiency, and exceptional client and seller satisfaction.${lr}
 Recognized for enabling revenue success through strong sales support, I bring a bias for action, a reputation for reliability, and a track record of delivering high-quality outcomes.${lr}
