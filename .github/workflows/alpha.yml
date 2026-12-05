@@ -1,0 +1,16 @@
+name: Alpha
+
+on:
+  push:
+    branches: [claire]
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  publish:
+    uses: ./.github/workflows/docker-publish.yml
+    secrets: inherit
+    with:
+      tags: alpha
