@@ -4,6 +4,8 @@ services:
     image: antoinejaussoin/cv:latest
     ports:
       - "3600:80" # Change the first 80 to whatever port you want to access Retrospected from
+    environment:
+      CV_PERSON: antoine
     restart: unless-stopped
     logging:
       driver: "json-file"
