@@ -16,6 +16,8 @@ RUN npm ci
 COPY --chown=node:node ./src ./src
 COPY --chown=node:node ./scripts ./scripts
 COPY --chown=node:node ./public ./public
+COPY --chown=node:node ./downloads ./downloads
+COPY --chown=node:node ./people.mjs ./people.mjs
 COPY --chown=node:node ./astro.config.mjs ./astro.config.mjs
 COPY --chown=node:node ./tsconfig.json ./tsconfig.json
 
@@ -23,7 +25,14 @@ RUN npm run build
 
 FROM nginx:alpine
 
-COPY --from=node /home/node/app/dist /usr/share/nginx/html
-COPY ./docker/nginx.conf /etc/nginx/conf.d/default.conf
+ENV CV_PERSON=antoine
+ENV NGINX_ENVSUBST_FILTER=^CV_PERSON$
 
+COPY --from=node /home/node/app/dist /usr/share/nginx/cvs
+COPY ./docker/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY ./docker/docker-entrypoint.sh /cv-entrypoint.sh
+
+RUN chmod +x /cv-entrypoint.sh
+
+ENTRYPOINT ["/cv-entrypoint.sh"]
 CMD ["nginx", "-g", "daemon off;"]

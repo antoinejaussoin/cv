@@ -2,16 +2,13 @@ import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { downloadBaseName, resolvePerson } from "../people.mjs";
 
 const currentFilePath = fileURLToPath(import.meta.url);
 const projectRoot = path.resolve(path.dirname(currentFilePath), "..");
-const publicDirectory = path.join(projectRoot, "public");
-const distDirectory = path.join(projectRoot, "dist");
-const outputFileName = "Antoine_Jaussoin_CV.rtf";
-const outputRelativePath = path.join("downloads", outputFileName);
-const publicOutputPath = path.join(publicDirectory, outputRelativePath);
-const distOutputPath = path.join(distDirectory, outputRelativePath);
-const staleFileNames = ["Antoine_Jaussoin_CV.docx"];
+const person = resolvePerson();
+const downloadsDirectory = path.join(projectRoot, "downloads", person);
+const distDirectory = path.join(projectRoot, "dist", person);
 const dateFormatter = new Intl.DateTimeFormat("en-GB", {
   month: "short",
   year: "numeric",
@@ -19,7 +16,13 @@ const dateFormatter = new Intl.DateTimeFormat("en-GB", {
 });
 
 async function loadCvData() {
-  const dataFilePath = path.join(projectRoot, "src", "data", "en.ts");
+  const dataFilePath = path.join(
+    projectRoot,
+    "src",
+    "data",
+    "people",
+    `${person}.ts`,
+  );
   let source = await readFile(dataFilePath, "utf8");
 
   const importedValueNames = [
@@ -147,101 +150,125 @@ function buildDocumentParagraphs(cvData) {
       "subtitle",
       cvData.subtitle.replace(/\s*-\s*/g, " / "),
     ),
-    createLabelValueParagraph("contact", "Email: ", cvData.email),
-    createLabelValueParagraph("contact", "Phone: ", cvData.phone),
-    createLabelValueParagraph(
-      "contact",
-      "Website: ",
-      stripProtocol(cvData.website),
-    ),
-    createLabelValueParagraph("contact", "Location: ", cvData.address2),
   ];
 
-  pushSection(paragraphs, "PROFILE");
-  pushTextBlock(paragraphs, cvData.profile);
+  if (cvData.email) {
+    paragraphs.push(createLabelValueParagraph("contact", "Email: ", cvData.email));
+  }
 
-  pushSection(paragraphs, "EXPERIENCE");
-  for (const job of work) {
-    const fromDate = formatDate(job.dates.from);
-    const toDate = job.dates.to ? formatDate(job.dates.to) : "Present";
+  if (cvData.phone) {
+    paragraphs.push(createLabelValueParagraph("contact", "Phone: ", cvData.phone));
+  }
 
+  if (cvData.website) {
     paragraphs.push(
-      createParagraph("entryHeading", [
-        { text: job.title, bold: true },
-        { text: ` | ${job.company}` },
-      ]),
-    );
-    paragraphs.push(
-      createTextParagraph(
-        "meta",
-        `${job.location} | ${job.type} | ${fromDate} - ${toDate}`,
+      createLabelValueParagraph(
+        "contact",
+        "Website: ",
+        stripProtocol(cvData.website),
       ),
     );
+  }
 
-    if (job.techs?.length) {
+  if (cvData.address2) {
+    paragraphs.push(
+      createLabelValueParagraph("contact", "Location: ", cvData.address2),
+    );
+  }
+
+  if (cvData.profile) {
+    pushSection(paragraphs, "PROFILE");
+    pushTextBlock(paragraphs, cvData.profile);
+  }
+
+  if (work.length > 0) {
+    pushSection(paragraphs, "EXPERIENCE");
+    for (const job of work) {
+      const fromDate = formatDate(job.dates.from);
+      const toDate = job.dates.to ? formatDate(job.dates.to) : "Present";
+
       paragraphs.push(
-        createLabelValueParagraph(
-          "labelValue",
-          "Technologies: ",
-          job.techs.join(", "),
+        createParagraph("entryHeading", [
+          { text: job.title, bold: true },
+          { text: ` | ${job.company}` },
+        ]),
+      );
+      paragraphs.push(
+        createTextParagraph(
+          "meta",
+          `${job.location} | ${job.type} | ${fromDate} - ${toDate}`,
         ),
       );
+
+      if (job.techs?.length) {
+        paragraphs.push(
+          createLabelValueParagraph(
+            "labelValue",
+            "Technologies: ",
+            job.techs.join(", "),
+          ),
+        );
+      }
+
+      pushTextBlock(paragraphs, job.shortDescription || job.description);
+      pushSpacer(paragraphs);
     }
 
-    pushTextBlock(paragraphs, job.shortDescription || job.description);
-    pushSpacer(paragraphs);
+    trimTrailingSpacers(paragraphs);
   }
 
-  trimTrailingSpacers(paragraphs);
-
-  pushSection(paragraphs, "EDUCATION");
-  for (const item of education) {
-    paragraphs.push(
-      createParagraph("entryHeading", [
-        { text: item.diploma, bold: true },
-        { text: ` | ${item.school}` },
-      ]),
-    );
-    paragraphs.push(
-      createTextParagraph(
-        "meta",
-        `${item.location} | ${formatDate(item.date)}`,
-      ),
-    );
-
-    pushTextBlock(paragraphs, item.description);
-
-    pushSpacer(paragraphs);
-  }
-
-  trimTrailingSpacers(paragraphs);
-
-  pushSection(paragraphs, "SKILLS");
-  for (const skill of cvData.skills) {
-    paragraphs.push(
-      createParagraph("entryHeading", [
-        { text: skill.name, bold: true },
-        {
-          text: ` | ${skill.level} | ${getYearsFromStartYear(skill.startYear)} years`,
-        },
-      ]),
-    );
-
-    if (skill.related?.length) {
+  if (education.length > 0) {
+    pushSection(paragraphs, "EDUCATION");
+    for (const item of education) {
       paragraphs.push(
-        createLabelValueParagraph(
-          "labelValue",
-          "Related: ",
-          skill.related.join(", "),
+        createParagraph("entryHeading", [
+          { text: item.diploma, bold: true },
+          { text: ` | ${item.school}` },
+        ]),
+      );
+      paragraphs.push(
+        createTextParagraph(
+          "meta",
+          `${item.location} | ${formatDate(item.date)}`,
         ),
       );
+
+      pushTextBlock(paragraphs, item.description);
+
+      pushSpacer(paragraphs);
     }
 
-    pushTextBlock(paragraphs, skill.shortDescription || skill.description);
-    pushSpacer(paragraphs);
+    trimTrailingSpacers(paragraphs);
   }
 
-  trimTrailingSpacers(paragraphs);
+  if (cvData.skills?.length > 0) {
+    pushSection(paragraphs, "SKILLS");
+    for (const skill of cvData.skills) {
+      paragraphs.push(
+        createParagraph("entryHeading", [
+          { text: skill.name, bold: true },
+          {
+            text: ` | ${skill.level} | ${getYearsFromStartYear(skill.startYear)} years`,
+          },
+        ]),
+      );
+
+      if (skill.related?.length) {
+        paragraphs.push(
+          createLabelValueParagraph(
+            "labelValue",
+            "Related: ",
+            skill.related.join(", "),
+          ),
+        );
+      }
+
+      pushTextBlock(paragraphs, skill.shortDescription || skill.description);
+      pushSpacer(paragraphs);
+    }
+
+    trimTrailingSpacers(paragraphs);
+  }
 
   return paragraphs;
 }
@@ -353,9 +380,13 @@ function renderRtf(paragraphs) {
   ].join("\n");
 }
 
-async function removeStaleOutputs() {
+async function removeStaleOutputs(outputFileName) {
+  const staleFileNames = [
+    outputFileName.replace(/\.rtf$/, ".docx"),
+    "Antoine_Jaussoin_CV.docx",
+  ];
   const stalePaths = staleFileNames.flatMap((fileName) => [
-    path.join(publicDirectory, "downloads", fileName),
+    path.join(downloadsDirectory, fileName),
     path.join(distDirectory, "downloads", fileName),
   ]);
 
@@ -364,7 +395,12 @@ async function removeStaleOutputs() {
       try {
         await unlink(stalePath);
       } catch (error) {
-        if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
+        if (
+          error &&
+          typeof error === "object" &&
+          "code" in error &&
+          error.code === "ENOENT"
+        ) {
           return;
         }
 
@@ -374,27 +410,36 @@ async function removeStaleOutputs() {
   );
 }
 
-async function writeOutputs(rtfContent) {
+async function writeOutputs(outputFileName, rtfContent) {
+  const downloadsOutputPath = path.join(downloadsDirectory, outputFileName);
+  const distOutputPath = path.join(distDirectory, "downloads", outputFileName);
+
   await Promise.all([
-    mkdir(path.dirname(publicOutputPath), { recursive: true }),
+    mkdir(path.dirname(downloadsOutputPath), { recursive: true }),
     mkdir(path.dirname(distOutputPath), { recursive: true }),
   ]);
 
   await Promise.all([
-    writeFile(publicOutputPath, rtfContent, "utf8"),
+    writeFile(downloadsOutputPath, rtfContent, "utf8"),
     writeFile(distOutputPath, rtfContent, "utf8"),
   ]);
+
+  return { downloadsOutputPath, distOutputPath };
 }
 
 async function exportRtf() {
   const cvData = await loadCvData();
+  const outputFileName = `${downloadBaseName(cvData.name)}.rtf`;
   const documentParagraphs = buildDocumentParagraphs(cvData);
   const rtfContent = renderRtf(documentParagraphs);
 
-  await removeStaleOutputs();
-  await writeOutputs(rtfContent);
+  await removeStaleOutputs(outputFileName);
+  const { downloadsOutputPath, distOutputPath } = await writeOutputs(
+    outputFileName,
+    rtfContent,
+  );
 
-  console.log(`RTF generated: ${publicOutputPath}`);
+  console.log(`RTF generated: ${downloadsOutputPath}`);
   console.log(`RTF copied to: ${distOutputPath}`);
   console.log(`Download URL: /downloads/${outputFileName}`);
 }

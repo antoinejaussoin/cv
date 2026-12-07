@@ -2,15 +2,15 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import "../css/app.css";
 import "../css/print.css";
-import cv from "../data/en";
+import { downloadFileName, loadCv } from "../data/load";
 import Work from "../components/Work.astro";
 import Profile from "../components/Profile.astro";
 import Education from "../components/Education.astro";
 import Skills from "../components/Skills.astro";
 import MailTo from "../components/MailTo.astro";
 import { Picture } from "astro:assets";
-import portraitSrc from "../images/portrait2026.jpeg";
 
+const cv = loadCv();
 const sortedWork = [...cv.work].sort((left, right) =>
   right.dates.from.localeCompare(left.dates.from),
 );
@@ -21,9 +21,14 @@ const coreStack = cv.subtitle
   .split("-")
   .map((item) => item.trim())
   .filter(Boolean);
-const phoneHref = "tel:" + cv.phone.replace(/\s+/g, "");
+const phoneHref = cv.phone ? "tel:" + cv.phone.replace(/\s+/g, "") : undefined;
+const portrait = cv.portrait[0];
 
 function formatUrl(url: string) {
+  if (!url) {
+    return "";
+  }
+
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {
@@ -32,31 +37,10 @@ function formatUrl(url: string) {
 }
 
 const personalSite = formatUrl(cv.website);
-const wordCvPath = "/downloads/Antoine_Jaussoin_CV.rtf";
-const pdfCvPath = "/downloads/Antoine_Jaussoin_CV.pdf";
-
-const socialLinks = [
-  {
-    label: "LinkedIn",
-    href: "https://www.linkedin.com/in/jantoine",
-    detail: "in/jantoine",
-  },
-  {
-    label: "GitHub",
-    href: "https://github.com/antoinejaussoin",
-    detail: "antoinejaussoin",
-  },
-  {
-    label: "X",
-    href: "https://twitter.com/antjaus",
-    detail: "@antjaus",
-  },
-  {
-    label: "Stack Overflow",
-    href: "https://stackoverflow.com/users/641124/antoine-jaussoin",
-    detail: "profile",
-  },
-];
+const wordCvFileName = downloadFileName(cv, "rtf");
+const pdfCvFileName = downloadFileName(cv, "pdf");
+const wordCvPath = `/downloads/${wordCvFileName}`;
+const pdfCvPath = `/downloads/${pdfCvFileName}`;
 ---
 
 <BaseLayout
@@ -77,11 +61,17 @@ const socialLinks = [
             </div>
           </div>
 
-          <ul class="hero__stack" aria-label="Core stack">
-            {coreStack.map((item) => <li>{item}</li>)}
-          </ul>
+          {
+            coreStack.length > 0 && (
+              <ul class="hero__stack" aria-label="Core stack">
+                {coreStack.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            )
+          }
 
-          <p class="hero__bio">{cv.bio}</p>
+          {cv.bio && <p class="hero__bio">{cv.bio}</p>}
 
           <div class="hero__actions noprint">
             <a class="button button--primary" href="#experience">
@@ -90,7 +80,7 @@ const socialLinks = [
             <a
               class="button button--secondary button--download"
               href={pdfCvPath}
-              download="Antoine_Jaussoin_CV.pdf"
+              download={pdfCvFileName}
               type="application/pdf"
             >
               <span
@@ -141,7 +131,7 @@ const socialLinks = [
             <a
               class="button button--secondary button--download"
               href={wordCvPath}
-              download="Antoine_Jaussoin_CV.rtf"
+              download={wordCvFileName}
               type="application/rtf"
             >
               <span
@@ -193,27 +183,35 @@ const socialLinks = [
             </a>
           </div>
 
-          <section class="hero__profile" id="profile">
-            <div class="section-heading">
-              <p class="section-heading__eyebrow">Profile</p>
-              <h2>Professional Profile</h2>
-            </div>
-            <Profile profile={cv.profile} />
-          </section>
+          {
+            cv.profile && (
+              <section class="hero__profile" id="profile">
+                <div class="section-heading">
+                  <p class="section-heading__eyebrow">Profile</p>
+                  <h2>Professional Profile</h2>
+                </div>
+                <Profile profile={cv.profile} />
+              </section>
+            )
+          }
         </section>
 
         <aside class="hero__aside">
-          <div class="portrait-card">
-            <Picture
-              src={portraitSrc}
-              formats={["avif", "webp"]}
-              widths={[150, 300, 500]}
-              sizes="(min-width: 1200px) 18rem, (min-width: 900px) 28vw, 90vw"
-              alt={`Portrait of ${cv.name}`}
-              class="portrait-card__image"
-              loading="eager"
-            />
-          </div>
+          {
+            portrait && (
+              <div class="portrait-card">
+                <Picture
+                  src={portrait.src}
+                  formats={["avif", "webp"]}
+                  widths={[150, 300, 500]}
+                  sizes="(min-width: 1200px) 18rem, (min-width: 900px) 28vw, 90vw"
+                  alt={`Portrait of ${cv.name}`}
+                  class="portrait-card__image"
+                  loading="eager"
+                />
+              </div>
+            )
+          }
 
           <section class="contact-card" id="contact">
             <div class="section-heading section-heading--compact">
@@ -222,45 +220,63 @@ const socialLinks = [
             </div>
 
             <div class="contact-card__grid">
-              <div class="contact-card__item">
-                <span class="meta-label">Email</span>
-                <MailTo email={cv.email} obfuscate={true}>
-                  {cv.email.replace("@", " (at) ")}
-                </MailTo>
-              </div>
+              {
+                cv.email && (
+                  <div class="contact-card__item">
+                    <span class="meta-label">Email</span>
+                    <MailTo email={cv.email} obfuscate={true}>
+                      {cv.email.replace("@", " (at) ")}
+                    </MailTo>
+                  </div>
+                )
+              }
 
-              <div class="contact-card__item">
-                <span class="meta-label">Phone</span>
-                <a href={phoneHref}>{cv.phone}</a>
-              </div>
+              {
+                cv.phone && phoneHref && (
+                  <div class="contact-card__item">
+                    <span class="meta-label">Phone</span>
+                    <a href={phoneHref}>{cv.phone}</a>
+                  </div>
+                )
+              }
 
-              <div class="contact-card__item">
-                <span class="meta-label">Website</span>
-                <a href={cv.website}>{personalSite}</a>
-              </div>
+              {
+                cv.website && (
+                  <div class="contact-card__item">
+                    <span class="meta-label">Website</span>
+                    <a href={cv.website}>{personalSite}</a>
+                  </div>
+                )
+              }
 
-              <div class="contact-card__item">
-                <span class="meta-label">Location</span>
-                <span>{cv.address2}</span>
-              </div>
+              {
+                cv.address2 && (
+                  <div class="contact-card__item">
+                    <span class="meta-label">Location</span>
+                    <span>{cv.address2}</span>
+                  </div>
+                )
+              }
             </div>
 
-            <ul class="social-grid" aria-label="Social links">
-              {
-                socialLinks.map((link) => (
-                  <li>
-                    <a
-                      href={link.href}
-                      class="social-grid__link"
-                      aria-label={link.label}
-                    >
-                      <span>{link.label}</span>
-                      <span>{link.detail}</span>
-                    </a>
-                  </li>
-                ))
-              }
-            </ul>
+            {
+              cv.socials.length > 0 && (
+                <ul class="social-grid" aria-label="Social links">
+                  {cv.socials.map((link) => (
+                    <li>
+                      <a
+                        href={link.href}
+                        class="social-grid__link"
+                        aria-label={link.label}
+                      >
+                        <span>{link.label}</span>
+                        <span>{link.detail}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )
+            }
           </section>
         </aside>
       </header>
@@ -316,7 +332,7 @@ const socialLinks = [
 
       <footer class="page-footer">
         <p>&copy; 2026 {cv.name}</p>
-        <a href={cv.website}>{personalSite}</a>
+        {cv.website && personalSite ? <a href={cv.website}>{personalSite}</a> : null}
       </footer>
     </main>
   </div>

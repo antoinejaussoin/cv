@@ -1,5 +1,6 @@
 VERSION := $(shell cat VERSION)
 TARGET_ARCHS=linux/arm64,linux/amd64
+CV_PERSON ?= antoine
 
 build: generate build-frontend
 
@@ -15,7 +16,7 @@ build-frontend:
 	.
 
 run:
-	docker run -p 3100:80 antoinejaussoin/cv:latest
+	docker run -p 3100:80 -e CV_PERSON=${CV_PERSON} antoinejaussoin/cv:latest
 
 update:
 	ssh drawbridge 'cd /home/antoine/docker/cv && make update'
@@ -34,3 +35,9 @@ install:
 
 generate:
 	npm run generate
+
+antoine:
+	CV_PERSON=antoine npm run dev
+
+claire:
+	CV_PERSON=claire npm run dev

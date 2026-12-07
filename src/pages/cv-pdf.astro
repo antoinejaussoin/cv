@@ -2,10 +2,10 @@
 import PdfLayout from "../layouts/PdfLayout.astro";
 import { Picture } from "astro:assets";
 import "../css/pdf-cv.css";
-import cv from "../data/en";
-import portraitSrc from "../images/portrait2026.jpeg";
+import { loadCv } from "../data/load";
 import type { DateRange, Skill } from "../types";
 
+const cv = loadCv();
 const sortedWork = [...cv.work].sort((left, right) =>
   right.dates.from.localeCompare(left.dates.from),
 );
@@ -18,44 +18,48 @@ const coreStack = cv.subtitle
   .split("-")
   .map((item) => item.trim())
   .filter(Boolean);
-const pdfSummary =
-  "Engineering leader with deep front-end and full-stack experience across hedge funds, banks, autonomous driving, and product delivery.";
+const portrait = cv.portrait[0];
 const monthYearFormatter = new Intl.DateTimeFormat("en-GB", {
   month: "short",
   year: "numeric",
 });
 
 const quickLinks = [
-  {
-    label: "Email",
-    value: cv.email,
-    href: `mailto:${cv.email}`,
-  },
-  {
-    label: "Phone",
-    value: cv.phone,
-    href: "tel:" + cv.phone.replace(/\s+/g, ""),
-  },
-  {
-    label: "Website",
-    value: cv.website.replace(/^https?:\/\//, "").replace(/^www\./, ""),
-    href: cv.website,
-  },
-  {
-    label: "Location",
-    value: cv.address2,
-  },
-  {
-    label: "LinkedIn",
-    value: "linkedin.com/in/jantoine",
-    href: "https://www.linkedin.com/in/jantoine",
-  },
-  {
-    label: "GitHub",
-    value: "github.com/antoinejaussoin",
-    href: "https://github.com/antoinejaussoin",
-  },
-];
+  cv.email
+    ? {
+        label: "Email",
+        value: cv.email,
+        href: `mailto:${cv.email}`,
+      }
+    : null,
+  cv.phone
+    ? {
+        label: "Phone",
+        value: cv.phone,
+        href: "tel:" + cv.phone.replace(/\s+/g, ""),
+      }
+    : null,
+  cv.website
+    ? {
+        label: "Website",
+        value: cv.website.replace(/^https?:\/\//, "").replace(/^www\./, ""),
+        href: cv.website,
+      }
+    : null,
+  cv.address2
+    ? {
+        label: "Location",
+        value: cv.address2,
+      }
+    : null,
+  ...cv.socials.map((social) => ({
+    label: social.label,
+    value: social.detail.startsWith("http")
+      ? social.detail
+      : social.href.replace(/^https?:\/\//, "").replace(/^www\./, ""),
+    href: social.href,
+  })),
+].filter(Boolean);
 
 function buildPeriod(dates: DateRange) {
   const from = monthYearFormatter.format(new Date(dates.from));
@@ -84,44 +88,58 @@ function buildSkillMeta(skill: Skill) {
         <div class="pdf-hero__content">
           <p class="pdf-kicker">Curriculum Vitae</p>
           <h1>{cv.name}</h1>
-          <p class="pdf-hero__role">{cv.title}</p>
-          <p class="pdf-hero__summary">{pdfSummary}</p>
+          {cv.title && <p class="pdf-hero__role">{cv.title}</p>}
+          {cv.pdfSummary && <p class="pdf-hero__summary">{cv.pdfSummary}</p>}
 
-          <ul class="pdf-stack" aria-label="Core stack">
-            {coreStack.map((item) => <li>{item}</li>)}
-          </ul>
+          {
+            coreStack.length > 0 && (
+              <ul class="pdf-stack" aria-label="Core stack">
+                {coreStack.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            )
+          }
 
-          <dl class="pdf-contact-list">
-            {
-              quickLinks.map((entry) => (
-                <div>
-                  <dt>{entry.label}</dt>
-                  <dd>
-                    {entry.href ? (
-                      <a href={entry.href}>{entry.value}</a>
-                    ) : (
-                      entry.value
-                    )}
-                  </dd>
-                </div>
-              ))
-            }
-          </dl>
+          {
+            quickLinks.length > 0 && (
+              <dl class="pdf-contact-list">
+                {quickLinks.map((entry) =>
+                  entry ? (
+                    <div>
+                      <dt>{entry.label}</dt>
+                      <dd>
+                        {"href" in entry && entry.href ? (
+                          <a href={entry.href}>{entry.value}</a>
+                        ) : (
+                          entry.value
+                        )}
+                      </dd>
+                    </div>
+                  ) : null,
+                )}
+              </dl>
+            )
+          }
         </div>
 
-        <aside class="pdf-hero__aside">
-          <div class="pdf-portrait-frame">
-            <Picture
-              src={portraitSrc}
-              formats={["avif", "webp"]}
-              widths={[150, 300]}
-              sizes="12rem"
-              alt={`Portrait of ${cv.name}`}
-              class="pdf-portrait"
-              loading="eager"
-            />
-          </div>
-        </aside>
+        {
+          portrait && (
+            <aside class="pdf-hero__aside">
+              <div class="pdf-portrait-frame">
+                <Picture
+                  src={portrait.src}
+                  formats={["avif", "webp"]}
+                  widths={[150, 300]}
+                  sizes="12rem"
+                  alt={`Portrait of ${cv.name}`}
+                  class="pdf-portrait"
+                  loading="eager"
+                />
+              </div>
+            </aside>
+          )
+        }
       </header>
 
       <div class="pdf-grid pdf-grid--primary">

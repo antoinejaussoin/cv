@@ -1,6 +1,7 @@
 server {
   listen       80;
   server_name  localhost;
+  root /usr/share/nginx/cvs/${CV_PERSON};
 
   # X-Frame-Options is to prevent from clickJacking attack
   add_header X-Frame-Options SAMEORIGIN;
@@ -17,13 +18,12 @@ server {
   add_header Referrer-Policy "no-referrer-when-downgrade";
 
   location / {
-    alias  /usr/share/nginx/html/;
     try_files $uri $uri/ /index.html;
     add_header Cache-Control "no-store, no-cache, must-revalidate";
   }
 
   location /static {
-    alias /usr/share/nginx/html/_astro/;
+    alias /usr/share/nginx/cvs/${CV_PERSON}/_astro/;
     expires 1y;
     add_header Cache-Control "public";
     access_log off;

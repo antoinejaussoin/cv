@@ -10,10 +10,18 @@ export interface Cv {
   address2: string;
   portrait: Picture[];
   profile: string;
+  pdfSummary: string;
+  socials: SocialLink[];
   work: Job[];
   education: Education[];
   skills: Skill[];
   projects: Project[];
+}
+
+export interface SocialLink {
+  label: string;
+  href: string;
+  detail: string;
 }
 
 export interface Picture {

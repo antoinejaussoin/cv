@@ -1,7 +1,7 @@
-import retrospectedImage from "../images/projects/retrospected-new.png";
-import vrPlayerImage2x from "../images/projects/vr-player-2x.jpg";
-import portraitImage1x from "../images/portrait2026.jpeg";
-import type { Cv } from "../types";
+import retrospectedImage from "../../images/projects/retrospected-new.png";
+import vrPlayerImage2x from "../../images/projects/vr-player-2x.jpg";
+import portraitImage1x from "../../images/antoine/portrait2026.jpeg";
+import type { Cv } from "../../types";
 
 const lr = "  ";
 
@@ -28,6 +28,32 @@ const myCv: Cv = {
 I'm currently a **Lead Engineer** at **Balyasny Asset Management**, a global multi-strategy hedge fund, where I lead the Risk UI team. The team is responsible for several UI platforms, including **Risk Hub**, the firm's flagship risk management platform.${lr}
 Previously, I was **UI Tech Lead** at **Wayve**, an autonomous driving company, where I led the UI team responsible for the company's interfaces, from the in-car tablet experience to drive analysis tools.${lr}
 I'm also the author of several **open-source projects**, including [Retrospected](https://www.retrospected.com), an Agile retrospective platform.`,
+
+  pdfSummary:
+    "Engineering leader with deep front-end and full-stack experience across hedge funds, banks, autonomous driving, and product delivery.",
+
+  socials: [
+    {
+      label: "LinkedIn",
+      href: "https://www.linkedin.com/in/jantoine",
+      detail: "in/jantoine",
+    },
+    {
+      label: "GitHub",
+      href: "https://github.com/antoinejaussoin",
+      detail: "antoinejaussoin",
+    },
+    {
+      label: "X",
+      href: "https://twitter.com/antjaus",
+      detail: "@antjaus",
+    },
+    {
+      label: "Stack Overflow",
+      href: "https://stackoverflow.com/users/641124/antoine-jaussoin",
+      detail: "profile",
+    },
+  ],
 
   work: [
     {

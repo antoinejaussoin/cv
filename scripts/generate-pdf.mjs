@@ -1,21 +1,20 @@
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { createReadStream, existsSync } from "node:fs";
-import { access, mkdir, stat, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { PDFDocument } from "pdf-lib";
 import puppeteer from "puppeteer-core";
+import { downloadBaseName, resolvePerson } from "../people.mjs";
 
 const currentFilePath = fileURLToPath(import.meta.url);
 const projectRoot = path.resolve(path.dirname(currentFilePath), "..");
-const distDirectory = path.join(projectRoot, "dist");
-const publicDirectory = path.join(projectRoot, "public");
+const person = resolvePerson();
+const distDirectory = path.join(projectRoot, "dist", person);
+const downloadsDirectory = path.join(projectRoot, "downloads", person);
 const pdfRoutePath = "/cv-pdf/";
-const outputRelativePath = path.join("downloads", "Antoine_Jaussoin_CV.pdf");
-const publicOutputPath = path.join(publicDirectory, outputRelativePath);
-const distOutputPath = path.join(distDirectory, outputRelativePath);
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
   ".gif": "image/gif",
@@ -35,6 +34,35 @@ const mimeTypes = {
   ".woff": "font/woff",
   ".woff2": "font/woff2",
 };
+
+async function loadCvName() {
+  const dataFilePath = path.join(
+    projectRoot,
+    "src",
+    "data",
+    "people",
+    `${person}.ts`,
+  );
+  let source = await readFile(dataFilePath, "utf8");
+
+  const importedValueNames = [
+    ...source.matchAll(
+      /^import\s+([A-Za-z_$][\w$]*)\s+from\s+["'][^"']+["'];?$/gm,
+    ),
+  ].map((match) => match[1]);
+
+  const importStubs = importedValueNames
+    .map((name) => `var ${name} = "";`)
+    .join("\n");
+
+  source = source.replace(/^import .*$/gm, "");
+  source = source.replace(/:\s*Cv\b/g, "");
+  source = source.replace(/export default myCv;?\s*$/m, "");
+  source = source.replace(/\bconst\b/g, "var");
+
+  const createCvData = new Function(`${importStubs}\n${source}\nreturn myCv;`);
+  return createCvData().name;
+}
 
 function findBrowserExecutable() {
   const configuredPath = process.env.PUPPETEER_EXECUTABLE_PATH;
@@ -159,21 +187,28 @@ async function validatePdfPageCount(pdfBytes) {
   return pageCount;
 }
 
-async function writePdfOutputs(pdfBytes) {
+async function writePdfOutputs(outputFileName, pdfBytes) {
+  const downloadsOutputPath = path.join(downloadsDirectory, outputFileName);
+  const distOutputPath = path.join(distDirectory, "downloads", outputFileName);
+
   await Promise.all([
-    mkdir(path.dirname(publicOutputPath), { recursive: true }),
+    mkdir(path.dirname(downloadsOutputPath), { recursive: true }),
     mkdir(path.dirname(distOutputPath), { recursive: true }),
   ]);
 
   await Promise.all([
-    writeFile(publicOutputPath, pdfBytes),
+    writeFile(downloadsOutputPath, pdfBytes),
     writeFile(distOutputPath, pdfBytes),
   ]);
+
+  return { downloadsOutputPath, distOutputPath };
 }
 
 async function exportPdf() {
   await assertBuildOutputExists();
 
+  const cvName = await loadCvName();
+  const outputFileName = `${downloadBaseName(cvName)}.pdf`;
   const browserExecutablePath = findBrowserExecutable();
   const { port, server } = await startStaticServer();
   let browser;
@@ -202,17 +237,23 @@ async function exportPdf() {
       }
     });
 
-    console.log("Generating PDF...", publicOutputPath);
+    console.log(
+      "Generating PDF...",
+      path.join(downloadsDirectory, outputFileName),
+    );
 
     const pdfBytes = await page.pdf({
       preferCSSPageSize: true,
       printBackground: true,
     });
 
-    await writePdfOutputs(pdfBytes);
+    const { downloadsOutputPath, distOutputPath } = await writePdfOutputs(
+      outputFileName,
+      pdfBytes,
+    );
 
     const pageCount = await validatePdfPageCount(pdfBytes);
-    console.log(`PDF generated: ${publicOutputPath}`);
+    console.log(`PDF generated: ${downloadsOutputPath}`);
     console.log(`PDF copied to: ${distOutputPath}`);
     console.log(`PDF pages: ${pageCount}`);
   } finally {
