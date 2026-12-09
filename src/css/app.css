@@ -407,6 +407,62 @@ select {
   border-color: rgba(255, 255, 255, 0.24);
 }
 
+.download-split {
+  display: inline-flex;
+  align-items: stretch;
+  min-height: 2.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.16),
+    rgba(255, 255, 255, 0.08)
+  );
+  overflow: hidden;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease;
+}
+
+.download-split:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.download-split__main {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  min-height: 100%;
+}
+
+.download-split__main:hover {
+  transform: none;
+  border-color: transparent;
+}
+
+.download-split__long {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.4rem;
+  padding: 0 0.95rem;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color 180ms ease;
+}
+
+.download-split__long:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
 .hero__aside {
   display: grid;
   gap: 1.5rem;

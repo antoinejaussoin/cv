@@ -14,7 +14,6 @@ const projectRoot = path.resolve(path.dirname(currentFilePath), "..");
 const person = resolvePerson();
 const distDirectory = path.join(projectRoot, "dist", person);
 const downloadsDirectory = path.join(projectRoot, "downloads", person);
-const pdfRoutePath = "/cv-pdf/";
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
   ".gif": "image/gif",
@@ -173,19 +172,82 @@ async function startStaticServer() {
 }
 
 async function assertBuildOutputExists() {
-  await access(path.join(distDirectory, "cv-pdf", "index.html"));
+  await Promise.all([
+    access(path.join(distDirectory, "cv-pdf", "index.html")),
+    access(path.join(distDirectory, "cv-pdf-long", "index.html")),
+  ]);
 }
 
-async function validatePdfPageCount(pdfBytes) {
+async function validateShortPdfPageCount(pdfBytes) {
   const pdfDocument = await PDFDocument.load(pdfBytes);
   const pageCount = pdfDocument.getPageCount();
 
   if (pageCount > 2) {
-    throw new Error(`Generated PDF is ${pageCount} pages; expected at most 2.`);
+    throw new Error(
+      `Generated short PDF is ${pageCount} pages; expected at most 2.`,
+    );
   }
 
   return pageCount;
 }
+
+async function validateLongPdfPageCount(pdfBytes) {
+  const pdfDocument = await PDFDocument.load(pdfBytes);
+  const pageCount = pdfDocument.getPageCount();
+
+  if (pageCount < 2 || pageCount > 20) {
+    throw new Error(
+      `Generated long PDF is ${pageCount} pages; expected between 2 and 20.`,
+    );
+  }
+
+  return pageCount;
+}
+
+function escapeHtml(value) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+const pdfVariants = [
+  {
+    variant: "short",
+    routePath: "/cv-pdf/",
+    waitSelector: ".pdf-page",
+    validatePageCount: validateShortPdfPageCount,
+    buildPdfOptions: () => ({
+      preferCSSPageSize: true,
+      printBackground: true,
+    }),
+  },
+  {
+    variant: "long",
+    routePath: "/cv-pdf-long/",
+    waitSelector: ".pdf-document--long",
+    validatePageCount: validateLongPdfPageCount,
+    buildPdfOptions: (cvName) => ({
+      preferCSSPageSize: true,
+      printBackground: true,
+      displayHeaderFooter: true,
+      headerTemplate: "<span></span>",
+      footerTemplate: `
+        <div style="width:100%;padding:0 12mm;font-size:8px;font-family:Arial,sans-serif;color:#5a6172;display:flex;justify-content:space-between;letter-spacing:0.08em;text-transform:uppercase;">
+          <span>${escapeHtml(cvName)}</span>
+          <span><span class="pageNumber"></span> / <span class="totalPages"></span></span>
+        </div>
+      `.trim(),
+      margin: {
+        top: "0mm",
+        right: "0mm",
+        bottom: "12mm",
+        left: "0mm",
+      },
+    }),
+  },
+];
 
 async function writePdfOutputs(outputFileName, pdfBytes) {
   const downloadsOutputPath = path.join(downloadsDirectory, outputFileName);
@@ -204,11 +266,41 @@ async function writePdfOutputs(outputFileName, pdfBytes) {
   return { downloadsOutputPath, distOutputPath };
 }
 
+async function exportPdfVariant(page, port, cvName, variantConfig) {
+  const outputFileName = `${downloadBaseName(cvName, variantConfig.variant)}.pdf`;
+  const pdfOptions = variantConfig.buildPdfOptions(cvName);
+
+  await page.goto(`http://127.0.0.1:${port}${variantConfig.routePath}`, {
+    waitUntil: "networkidle0",
+  });
+  await page.waitForSelector(variantConfig.waitSelector);
+  await page.evaluate(async () => {
+    if ("fonts" in document) {
+      await document.fonts.ready;
+    }
+  });
+
+  console.log(
+    `Generating ${variantConfig.variant} PDF...`,
+    path.join(downloadsDirectory, outputFileName),
+  );
+
+  const pdfBytes = await page.pdf(pdfOptions);
+  const { downloadsOutputPath, distOutputPath } = await writePdfOutputs(
+    outputFileName,
+    pdfBytes,
+  );
+  const pageCount = await variantConfig.validatePageCount(pdfBytes);
+
+  console.log(`PDF generated: ${downloadsOutputPath}`);
+  console.log(`PDF copied to: ${distOutputPath}`);
+  console.log(`PDF pages: ${pageCount}`);
+}
+
 async function exportPdf() {
   await assertBuildOutputExists();
 
   const cvName = await loadCvName();
-  const outputFileName = `${downloadBaseName(cvName)}.pdf`;
   const browserExecutablePath = findBrowserExecutable();
   const { port, server } = await startStaticServer();
   let browser;
@@ -227,35 +319,10 @@ async function exportPdf() {
 
     const page = await browser.newPage();
     await page.emulateMediaType("print");
-    await page.goto(`http://127.0.0.1:${port}${pdfRoutePath}`, {
-      waitUntil: "networkidle0",
-    });
-    await page.waitForSelector(".pdf-page");
-    await page.evaluate(async () => {
-      if ("fonts" in document) {
-        await document.fonts.ready;
-      }
-    });
 
-    console.log(
-      "Generating PDF...",
-      path.join(downloadsDirectory, outputFileName),
-    );
-
-    const pdfBytes = await page.pdf({
-      preferCSSPageSize: true,
-      printBackground: true,
-    });
-
-    const { downloadsOutputPath, distOutputPath } = await writePdfOutputs(
-      outputFileName,
-      pdfBytes,
-    );
-
-    const pageCount = await validatePdfPageCount(pdfBytes);
-    console.log(`PDF generated: ${downloadsOutputPath}`);
-    console.log(`PDF copied to: ${distOutputPath}`);
-    console.log(`PDF pages: ${pageCount}`);
+    for (const variantConfig of pdfVariants) {
+      await exportPdfVariant(page, port, cvName, variantConfig);
+    }
   } finally {
     if (browser) {
       await browser.close();
