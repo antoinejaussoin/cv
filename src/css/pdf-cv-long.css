@@ -95,10 +95,10 @@
   }
 
   .pdf-document--long .pdf-long-sheet {
+    display: block !important;
     width: auto;
     max-width: none;
     margin: 0;
-    gap: 4mm;
     padding: 2mm 0 0;
     box-shadow: none;
     background: transparent;
@@ -110,24 +110,62 @@
 
   .pdf-document--long .pdf-hero {
     padding-top: 0;
+    margin-bottom: 4mm;
   }
 
-  /* Outer section wrappers may span pages; individual entries should not. */
+  /*
+   * Drop the shared bordered section shell and avoid flex/grid containers.
+   * Those stretch the last fragmented child and leave tall empty cards.
+   */
   .pdf-document--long .pdf-section,
-  .pdf-document--long .pdf-long-section,
+  .pdf-document--long .pdf-long-section {
+    display: block !important;
+    border: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 0 4mm !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
   .pdf-document--long .pdf-experience-list,
   .pdf-document--long .pdf-skill-list,
   .pdf-document--long .pdf-education-list {
+    display: block !important;
     break-inside: auto !important;
     page-break-inside: auto !important;
+  }
+
+  .pdf-document--long .pdf-section__header {
+    display: block !important;
+    margin-bottom: 2.4mm;
+    break-after: avoid;
+    page-break-after: avoid;
   }
 
   .pdf-document--long .pdf-long-entry,
   .pdf-document--long .pdf-experience-card,
   .pdf-document--long .pdf-skill-card,
   .pdf-document--long .pdf-education-card {
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 0 3.6mm !important;
+    /* No filled card chrome: leftover page space stays blank paper, not a tall box. */
+    border: 0 !important;
+    background: transparent !important;
+    padding: 0 0 3mm !important;
+    border-bottom: 1px solid var(--pdf-line) !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+  }
+
+  .pdf-document--long .pdf-experience-card + .pdf-experience-card,
+  .pdf-document--long .pdf-skill-card + .pdf-skill-card,
+  .pdf-document--long .pdf-education-card + .pdf-education-card {
+    padding-top: 0 !important;
+    border-top: 0 !important;
   }
 
   .pdf-document--long .pdf-rich-text {
