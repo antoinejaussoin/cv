@@ -253,17 +253,19 @@ const pdfVariants = [
 
       .pdf-document--long .pdf-section,
       .pdf-document--long .pdf-long-section,
+      .pdf-document--long .pdf-experience-list,
+      .pdf-document--long .pdf-skill-list,
+      .pdf-document--long .pdf-education-list {
+        break-inside: auto !important;
+        page-break-inside: auto !important;
+      }
+
       .pdf-document--long .pdf-long-entry,
       .pdf-document--long .pdf-experience-card,
       .pdf-document--long .pdf-skill-card,
-      .pdf-document--long .pdf-education-card,
-      .pdf-document--long .pdf-experience-card__header,
-      .pdf-document--long .pdf-skill-card__header,
-      .pdf-document--long .pdf-section__header {
-        break-inside: auto !important;
-        page-break-inside: auto !important;
-        break-after: auto !important;
-        page-break-after: auto !important;
+      .pdf-document--long .pdf-education-card {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
       }
     `,
     buildPdfOptions: () => ({
