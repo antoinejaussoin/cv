@@ -81,132 +81,65 @@ const pdfCvLongPath = `/downloads/${pdfCvLongFileName}`;
             <a class="button button--primary" href="#experience">
               Explore experience
             </a>
-            <div class="download-split">
-              <a
-                class="button button--secondary button--download download-split__main"
-                href={pdfCvPath}
-                download={pdfCvFileName}
-                type="application/pdf"
-              >
-                <span
-                  class="button__icon-wrap button__icon-wrap--pdf"
+            <details class="download-menu">
+              <summary class="button button--secondary download-menu__trigger">
+                <span>Download</span>
+                <svg
+                  class="download-menu__chevron"
+                  viewBox="0 0 16 16"
                   aria-hidden="true"
                 >
-                  <svg class="button__icon" viewBox="0 0 24 24" fill="none">
-                    <path
-                      d="M14.5 2.75H8A2.75 2.75 0 0 0 5.25 5.5v13A2.75 2.75 0 0 0 8 21.25h8A2.75 2.75 0 0 0 18.75 18.5V8.75L14.5 2.75Z"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      stroke-linejoin="round"></path>
-                    <path
-                      d="M14.5 2.75V7A1.75 1.75 0 0 0 16.25 8.75h2.5"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"></path>
-                    <path
-                      d="M9 10.25h6M9 12.25h6"
-                      stroke="currentColor"
-                      stroke-width="1.35"
-                      stroke-linecap="round"
-                      opacity="0.75"></path>
-                    <rect
-                      x="4"
-                      y="14.25"
-                      width="16"
-                      height="4.75"
-                      rx="2"
-                      fill="currentColor"></rect>
-                    <text
-                      x="12"
-                      y="17.5"
-                      text-anchor="middle"
-                      font-size="4.7"
-                      font-family="IBM Plex Sans, sans-serif"
-                      font-weight="700"
-                      fill="#ffffff">PDF</text
-                    >
-                  </svg>
-                </span>
-                <span class="button__content">
-                  <span>Download (PDF)</span>
-                  <span class="button__meta">Short version</span>
-                </span>
-              </a>
-              <a
-                class="download-split__long"
-                href={pdfCvLongPath}
-                download={pdfCvLongFileName}
-                type="application/pdf"
-                aria-label={`Download full PDF CV (${pdfCvLongFileName})`}
-              >
-                Full
-              </a>
-            </div>
-            <div class="download-split">
-              <a
-                class="button button--secondary button--download download-split__main"
-                href={wordCvPath}
-                download={wordCvFileName}
-                type="application/rtf"
-              >
-                <span
-                  class="button__icon-wrap button__icon-wrap--word"
-                  aria-hidden="true"
+                  <path
+                    d="M4.2 6.2a.75.75 0 0 1 1.06 0L8 8.94l2.74-2.74a.75.75 0 1 1 1.06 1.06l-3.27 3.27a.75.75 0 0 1-1.06 0L4.2 7.26a.75.75 0 0 1 0-1.06Z"
+                    fill="currentColor"></path>
+                </svg>
+              </summary>
+              <div class="download-menu__panel" role="menu">
+                <p class="download-menu__section">Printable Version</p>
+                <a
+                  class="download-menu__item"
+                  role="menuitem"
+                  href={pdfCvPath}
+                  download={pdfCvFileName}
+                  type="application/pdf"
                 >
-                  <svg class="button__icon" viewBox="0 0 24 24" fill="none">
-                    <path
-                      d="M14.5 2.75H8A2.75 2.75 0 0 0 5.25 5.5v13A2.75 2.75 0 0 0 8 21.25h8A2.75 2.75 0 0 0 18.75 18.5V8.75L14.5 2.75Z"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      stroke-linejoin="round"
-                      opacity="0.92"></path>
-                    <path
-                      d="M14.5 2.75V7A1.75 1.75 0 0 0 16.25 8.75h2.5"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      opacity="0.92"></path>
-                    <path
-                      d="M13.75 11.25h3M13.75 14.25h3M13.75 17.25h2.25"
-                      stroke="currentColor"
-                      stroke-width="1.35"
-                      stroke-linecap="round"
-                      opacity="0.78"></path>
-                    <rect
-                      x="3"
-                      y="8.25"
-                      width="8"
-                      height="9.5"
-                      rx="2"
-                      fill="currentColor"></rect>
-                    <text
-                      x="7"
-                      y="14.5"
-                      text-anchor="middle"
-                      font-size="6.4"
-                      font-family="Space Grotesk, sans-serif"
-                      font-weight="700"
-                      fill="#ffffff">W</text
-                    >
-                  </svg>
-                </span>
-                <span class="button__content">
-                  <span>Download (RTF)</span>
-                  <span class="button__meta">Short version</span>
-                </span>
-              </a>
-              <a
-                class="download-split__long"
-                href={wordCvLongPath}
-                download={wordCvLongFileName}
-                type="application/rtf"
-                aria-label={`Download full RTF CV (${wordCvLongFileName})`}
-              >
-                Full
-              </a>
-            </div>
+                  <span class="download-menu__item-label">Short version</span>
+                  <span class="download-menu__item-meta">PDF</span>
+                </a>
+                <a
+                  class="download-menu__item"
+                  role="menuitem"
+                  href={pdfCvLongPath}
+                  download={pdfCvLongFileName}
+                  type="application/pdf"
+                >
+                  <span class="download-menu__item-label">Full</span>
+                  <span class="download-menu__item-meta">PDF</span>
+                </a>
+                <div class="download-menu__separator" role="separator"></div>
+                <p class="download-menu__section">Recruiter Friendly Version</p>
+                <a
+                  class="download-menu__item"
+                  role="menuitem"
+                  href={wordCvPath}
+                  download={wordCvFileName}
+                  type="application/rtf"
+                >
+                  <span class="download-menu__item-label">Short version</span>
+                  <span class="download-menu__item-meta">RTF</span>
+                </a>
+                <a
+                  class="download-menu__item"
+                  role="menuitem"
+                  href={wordCvLongPath}
+                  download={wordCvLongFileName}
+                  type="application/rtf"
+                >
+                  <span class="download-menu__item-label">Full</span>
+                  <span class="download-menu__item-meta">RTF</span>
+                </a>
+              </div>
+            </details>
           </div>
 
           {
@@ -380,5 +313,37 @@ const pdfCvLongPath = `/downloads/${pdfCvLongFileName}`;
 
     syncDetails();
     toggle.addEventListener("change", syncDetails);
+  }
+
+  const downloadMenu = document.querySelector(
+    ".download-menu",
+  ) as HTMLDetailsElement | null;
+  if (downloadMenu) {
+    const closeMenu = () => {
+      downloadMenu.open = false;
+    };
+
+    document.addEventListener("click", (event) => {
+      if (!(event.target instanceof Node)) {
+        return;
+      }
+      if (!downloadMenu.contains(event.target)) {
+        closeMenu();
+      }
+    });
+
+    downloadMenu.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeMenu();
+      }
+    });
+
+    downloadMenu
+      .querySelectorAll<HTMLAnchorElement>(".download-menu__item")
+      .forEach((item) => {
+        item.addEventListener("click", () => {
+          closeMenu();
+        });
+      });
   }
 </script>

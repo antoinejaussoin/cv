@@ -329,7 +329,7 @@ The most challenging was the **in-car UI**, which had to deliver a high-performa
       description: `As Balyasny Asset Management's **Lead Engineer**, I am responsible for the **Risk UI team**, a team
 spanning London, New-York and Warsaw, and own a suite of applications used by the firm's risk managers and which are critical to the firm's risk management process.${lr}
 One of these applications is **Risk Hub**, BAM's **flagship risk platform**.${lr}
-The platform has two main areas: "*Investigation*" and "*Reporting*".${lr}
+The platform has two main areas: *Investigation* and *Reporting*.${lr}
 Investigation meant that a user can slice and dice their risk, picking any measure (we had a few hundreds, for example **vol**, **PnL**, **DV01** etc.) across any dimensions (the **pod level**, the **business**, the **strategy**...).${lr}
 On the reporting side, the user was provided with **a no-code solution** (through data definition, data manipulation, and custom rendering) to build their reports, instead of relying on
 Python notebooks as they did previously.${lr}

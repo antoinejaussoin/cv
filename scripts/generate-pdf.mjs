@@ -5,7 +5,7 @@ import { access, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
 import puppeteer from "puppeteer-core";
 import { downloadBaseName, resolvePerson } from "../people.mjs";
 
@@ -204,20 +204,13 @@ async function validateLongPdfPageCount(pdfBytes) {
   return pageCount;
 }
 
-function escapeHtml(value) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
 const pdfVariants = [
   {
     variant: "short",
     routePath: "/cv-pdf/",
     waitSelector: ".pdf-page",
     validatePageCount: validateShortPdfPageCount,
+    stampFooters: false,
     buildPdfOptions: () => ({
       preferCSSPageSize: true,
       printBackground: true,
@@ -228,26 +221,102 @@ const pdfVariants = [
     routePath: "/cv-pdf-long/",
     waitSelector: ".pdf-document--long",
     validatePageCount: validateLongPdfPageCount,
-    buildPdfOptions: (cvName) => ({
+    stampFooters: true,
+    // Shared short-PDF CSS forces `@page { margin: 0 }` and unbreakable
+    // cards. Override at print time so long content leaves a footer band.
+    pageStyle: `
+      @page {
+        size: A4 portrait;
+        margin: 12mm 12mm 28mm 12mm !important;
+      }
+
+      html,
+      body {
+        background: #ffffff !important;
+      }
+
+      .pdf-document--long {
+        padding: 0 !important;
+      }
+
+      .pdf-document--long .pdf-long-sheet {
+        width: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+      }
+
+      .pdf-document--long .pdf-long-sheet::before {
+        display: none !important;
+      }
+
+      .pdf-document--long .pdf-section,
+      .pdf-document--long .pdf-long-section,
+      .pdf-document--long .pdf-long-entry,
+      .pdf-document--long .pdf-experience-card,
+      .pdf-document--long .pdf-skill-card,
+      .pdf-document--long .pdf-education-card,
+      .pdf-document--long .pdf-experience-card__header,
+      .pdf-document--long .pdf-skill-card__header,
+      .pdf-document--long .pdf-section__header {
+        break-inside: auto !important;
+        page-break-inside: auto !important;
+        break-after: auto !important;
+        page-break-after: auto !important;
+      }
+    `,
+    buildPdfOptions: () => ({
       preferCSSPageSize: true,
       printBackground: true,
-      displayHeaderFooter: true,
-      headerTemplate: "<span></span>",
-      footerTemplate: `
-        <div style="width:100%;padding:0 12mm;font-size:8px;font-family:Arial,sans-serif;color:#5a6172;display:flex;justify-content:space-between;letter-spacing:0.08em;text-transform:uppercase;">
-          <span>${escapeHtml(cvName)}</span>
-          <span><span class="pageNumber"></span> / <span class="totalPages"></span></span>
-        </div>
-      `.trim(),
-      margin: {
-        top: "0mm",
-        right: "0mm",
-        bottom: "12mm",
-        left: "0mm",
-      },
     }),
   },
 ];
+
+async function stampLongPdfFooters(pdfBytes, cvName) {
+  const pdfDocument = await PDFDocument.load(pdfBytes);
+  const pages = pdfDocument.getPages();
+  const font = await pdfDocument.embedFont(StandardFonts.HelveticaBold);
+  const fontSize = 7;
+  const footerColor = rgb(0.353, 0.38, 0.447);
+  const ruleColor = rgb(0.855, 0.863, 0.882);
+  const sideInset = 34;
+  // Sit inside the 28mm @page bottom margin (~79pt).
+  const ruleY = 48;
+  const footerY = 28;
+  const label = cvName.trim().toUpperCase();
+
+  pages.forEach((page, index) => {
+    const { width } = page.getSize();
+    const pageLabel = `${index + 1} / ${pages.length}`;
+    const pageLabelWidth = font.widthOfTextAtSize(pageLabel, fontSize);
+
+    page.drawLine({
+      start: { x: sideInset, y: ruleY },
+      end: { x: width - sideInset, y: ruleY },
+      thickness: 0.6,
+      color: ruleColor,
+    });
+
+    page.drawText(label, {
+      x: sideInset,
+      y: footerY,
+      size: fontSize,
+      font,
+      color: footerColor,
+    });
+
+    page.drawText(pageLabel, {
+      x: width - sideInset - pageLabelWidth,
+      y: footerY,
+      size: fontSize,
+      font,
+      color: footerColor,
+    });
+  });
+
+  return Buffer.from(await pdfDocument.save());
+}
 
 async function writePdfOutputs(outputFileName, pdfBytes) {
   const downloadsOutputPath = path.join(downloadsDirectory, outputFileName);
@@ -280,12 +349,20 @@ async function exportPdfVariant(page, port, cvName, variantConfig) {
     }
   });
 
+  if (variantConfig.pageStyle) {
+    await page.addStyleTag({ content: variantConfig.pageStyle });
+  }
+
   console.log(
     `Generating ${variantConfig.variant} PDF...`,
     path.join(downloadsDirectory, outputFileName),
   );
 
-  const pdfBytes = await page.pdf(pdfOptions);
+  let pdfBytes = await page.pdf(pdfOptions);
+  if (variantConfig.stampFooters) {
+    pdfBytes = await stampLongPdfFooters(pdfBytes, cvName);
+  }
+
   const { downloadsOutputPath, distOutputPath } = await writePdfOutputs(
     outputFileName,
     pdfBytes,

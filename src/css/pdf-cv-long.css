@@ -32,15 +32,6 @@
   padding-top: 4mm;
 }
 
-.pdf-document--long .pdf-long-section {
-  break-inside: auto;
-}
-
-.pdf-document--long .pdf-long-entry {
-  break-inside: avoid;
-  page-break-inside: avoid;
-}
-
 .pdf-document--long .pdf-rich-text {
   margin: 1.6mm 0 0;
   font-size: 8pt;
@@ -105,14 +96,37 @@
 
   .pdf-document--long .pdf-long-sheet {
     width: auto;
+    max-width: none;
     margin: 0;
     gap: 4mm;
-    padding: 11.5mm 12mm 14mm;
+    padding: 2mm 0 0;
     box-shadow: none;
+    background: transparent;
+  }
+
+  .pdf-document--long .pdf-long-sheet::before {
+    display: none;
   }
 
   .pdf-document--long .pdf-hero {
-    padding-top: 3.2mm;
+    padding-top: 0;
+  }
+
+  /*
+   * Shared short-PDF styles force sections/cards to avoid page breaks.
+   * That overflows tall long-form blocks into the footer band — undo it here.
+   */
+  .pdf-document--long .pdf-section,
+  .pdf-document--long .pdf-long-section,
+  .pdf-document--long .pdf-long-entry,
+  .pdf-document--long .pdf-experience-card,
+  .pdf-document--long .pdf-skill-card,
+  .pdf-document--long .pdf-education-card,
+  .pdf-document--long .pdf-experience-list,
+  .pdf-document--long .pdf-skill-list,
+  .pdf-document--long .pdf-education-list {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
   }
 
   .pdf-document--long .pdf-rich-text {
