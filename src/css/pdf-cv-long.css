@@ -1,0 +1,181 @@
+.pdf-document--long {
+  display: block;
+  padding: 1.25rem;
+}
+
+.pdf-document--long .pdf-long-sheet {
+  width: 210mm;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5mm;
+  padding: 13mm 13mm 16mm;
+  background: var(--pdf-paper);
+  box-shadow: 0 30px 70px rgba(15, 23, 42, 0.18);
+  position: relative;
+}
+
+.pdf-document--long .pdf-long-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6mm;
+  background: linear-gradient(
+    90deg,
+    var(--pdf-header-start) 0%,
+    var(--pdf-header-mid) 60%,
+    var(--pdf-header-end) 100%
+  );
+}
+
+.pdf-document--long .pdf-hero {
+  padding-top: 4mm;
+}
+
+.pdf-document--long .pdf-rich-text {
+  margin: 1.6mm 0 0;
+  font-size: 8pt;
+  line-height: 1.45;
+  color: var(--pdf-ink);
+}
+
+.pdf-document--long .pdf-rich-text p,
+.pdf-document--long .pdf-rich-text ul,
+.pdf-document--long .pdf-rich-text ol {
+  margin: 1.4mm 0 0;
+}
+
+.pdf-document--long .pdf-rich-text p:first-child,
+.pdf-document--long .pdf-rich-text ul:first-child,
+.pdf-document--long .pdf-rich-text ol:first-child {
+  margin-top: 0;
+}
+
+.pdf-document--long .pdf-rich-text ul,
+.pdf-document--long .pdf-rich-text ol {
+  padding: 0;
+  list-style: none;
+}
+
+.pdf-document--long .pdf-rich-text li {
+  position: relative;
+  padding-left: 3.2mm;
+  margin-top: 0.9mm;
+}
+
+.pdf-document--long .pdf-rich-text li::before {
+  content: "";
+  position: absolute;
+  top: 1.5mm;
+  left: 0;
+  width: 1.2mm;
+  height: 1.2mm;
+  border-radius: 50%;
+  background: var(--pdf-accent);
+}
+
+.pdf-document--long .pdf-rich-text strong {
+  color: var(--pdf-ink-strong);
+  font-weight: 600;
+}
+
+.pdf-document--long .pdf-rich-text a {
+  color: var(--pdf-accent);
+  text-decoration: underline;
+  text-underline-offset: 1px;
+}
+
+.pdf-document--long .pdf-education-card .pdf-rich-text {
+  margin-top: 1.4mm;
+}
+
+@media print {
+  .pdf-document--long {
+    padding: 0;
+  }
+
+  .pdf-document--long .pdf-long-sheet {
+    display: block !important;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 2mm 0 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .pdf-document--long .pdf-long-sheet::before {
+    display: none;
+  }
+
+  .pdf-document--long .pdf-hero {
+    padding-top: 0;
+    margin-bottom: 4mm;
+  }
+
+  /*
+   * Drop the shared bordered section shell and avoid flex/grid containers.
+   * Those stretch the last fragmented child and leave tall empty cards.
+   */
+  .pdf-document--long .pdf-section,
+  .pdf-document--long .pdf-long-section {
+    display: block !important;
+    border: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 0 4mm !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  .pdf-document--long .pdf-experience-list,
+  .pdf-document--long .pdf-skill-list,
+  .pdf-document--long .pdf-education-list {
+    display: block !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  .pdf-document--long .pdf-section__header {
+    display: block !important;
+    margin-bottom: 2.4mm;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .pdf-document--long .pdf-long-entry,
+  .pdf-document--long .pdf-experience-card,
+  .pdf-document--long .pdf-skill-card,
+  .pdf-document--long .pdf-education-card {
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 0 3.6mm !important;
+    /* No filled card chrome: leftover page space stays blank paper, not a tall box. */
+    border: 0 !important;
+    background: transparent !important;
+    padding: 0 0 3mm !important;
+    border-bottom: 1px solid var(--pdf-line) !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .pdf-document--long .pdf-experience-card + .pdf-experience-card,
+  .pdf-document--long .pdf-skill-card + .pdf-skill-card,
+  .pdf-document--long .pdf-education-card + .pdf-education-card {
+    padding-top: 0 !important;
+    border-top: 0 !important;
+  }
+
+  .pdf-document--long .pdf-rich-text {
+    font-size: 7.6pt;
+    line-height: 1.38;
+  }
+}
+
+@media screen and (max-width: 960px) {
+  .pdf-document--long .pdf-long-sheet {
+    width: 100%;
+  }
+}

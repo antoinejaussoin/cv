@@ -5,7 +5,7 @@ import { access, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
 import puppeteer from "puppeteer-core";
 import { downloadBaseName, resolvePerson } from "../people.mjs";
 
@@ -14,7 +14,6 @@ const projectRoot = path.resolve(path.dirname(currentFilePath), "..");
 const person = resolvePerson();
 const distDirectory = path.join(projectRoot, "dist", person);
 const downloadsDirectory = path.join(projectRoot, "downloads", person);
-const pdfRoutePath = "/cv-pdf/";
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
   ".gif": "image/gif",
@@ -173,18 +172,185 @@ async function startStaticServer() {
 }
 
 async function assertBuildOutputExists() {
-  await access(path.join(distDirectory, "cv-pdf", "index.html"));
+  await Promise.all([
+    access(path.join(distDirectory, "cv-pdf", "index.html")),
+    access(path.join(distDirectory, "cv-pdf-long", "index.html")),
+  ]);
 }
 
-async function validatePdfPageCount(pdfBytes) {
+async function validateShortPdfPageCount(pdfBytes) {
   const pdfDocument = await PDFDocument.load(pdfBytes);
   const pageCount = pdfDocument.getPageCount();
 
   if (pageCount > 2) {
-    throw new Error(`Generated PDF is ${pageCount} pages; expected at most 2.`);
+    throw new Error(
+      `Generated short PDF is ${pageCount} pages; expected at most 2.`,
+    );
   }
 
   return pageCount;
+}
+
+async function validateLongPdfPageCount(pdfBytes) {
+  const pdfDocument = await PDFDocument.load(pdfBytes);
+  const pageCount = pdfDocument.getPageCount();
+
+  if (pageCount < 2 || pageCount > 20) {
+    throw new Error(
+      `Generated long PDF is ${pageCount} pages; expected between 2 and 20.`,
+    );
+  }
+
+  return pageCount;
+}
+
+const pdfVariants = [
+  {
+    variant: "short",
+    routePath: "/cv-pdf/",
+    waitSelector: ".pdf-page",
+    validatePageCount: validateShortPdfPageCount,
+    stampFooters: false,
+    buildPdfOptions: () => ({
+      preferCSSPageSize: true,
+      printBackground: true,
+    }),
+  },
+  {
+    variant: "long",
+    routePath: "/cv-pdf-long/",
+    waitSelector: ".pdf-document--long",
+    validatePageCount: validateLongPdfPageCount,
+    stampFooters: true,
+    // Shared short-PDF CSS forces `@page { margin: 0 }` and unbreakable
+    // cards. Override at print time so long content leaves a footer band.
+    pageStyle: `
+      @page {
+        size: A4 portrait;
+        margin: 12mm 12mm 28mm 12mm !important;
+      }
+
+      html,
+      body {
+        background: #ffffff !important;
+      }
+
+      .pdf-document--long {
+        padding: 0 !important;
+      }
+
+      .pdf-document--long .pdf-long-sheet {
+        display: block !important;
+        width: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+      }
+
+      .pdf-document--long .pdf-long-sheet::before {
+        display: none !important;
+      }
+
+      .pdf-document--long .pdf-section,
+      .pdf-document--long .pdf-long-section {
+        display: block !important;
+        border: 0 !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 0 4mm !important;
+        break-inside: auto !important;
+        page-break-inside: auto !important;
+      }
+
+      .pdf-document--long .pdf-experience-list,
+      .pdf-document--long .pdf-skill-list,
+      .pdf-document--long .pdf-education-list {
+        display: block !important;
+        break-inside: auto !important;
+        page-break-inside: auto !important;
+      }
+
+      .pdf-document--long .pdf-section__header {
+        display: block !important;
+        break-after: avoid !important;
+        page-break-after: avoid !important;
+      }
+
+      .pdf-document--long .pdf-long-entry,
+      .pdf-document--long .pdf-experience-card,
+      .pdf-document--long .pdf-skill-card,
+      .pdf-document--long .pdf-education-card {
+        display: block !important;
+        width: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 0 3.6mm !important;
+        border: 0 !important;
+        background: transparent !important;
+        padding: 0 0 3mm !important;
+        border-bottom: 1px solid rgba(22, 32, 51, 0.12) !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+
+      .pdf-document--long .pdf-experience-card + .pdf-experience-card,
+      .pdf-document--long .pdf-skill-card + .pdf-skill-card,
+      .pdf-document--long .pdf-education-card + .pdf-education-card {
+        padding-top: 0 !important;
+        border-top: 0 !important;
+      }
+    `,
+    buildPdfOptions: () => ({
+      preferCSSPageSize: true,
+      printBackground: true,
+    }),
+  },
+];
+
+async function stampLongPdfFooters(pdfBytes, cvName) {
+  const pdfDocument = await PDFDocument.load(pdfBytes);
+  const pages = pdfDocument.getPages();
+  const font = await pdfDocument.embedFont(StandardFonts.HelveticaBold);
+  const fontSize = 7;
+  const footerColor = rgb(0.353, 0.38, 0.447);
+  const ruleColor = rgb(0.855, 0.863, 0.882);
+  const sideInset = 34;
+  // Sit inside the 28mm @page bottom margin (~79pt).
+  const ruleY = 48;
+  const footerY = 28;
+  const label = cvName.trim().toUpperCase();
+
+  pages.forEach((page, index) => {
+    const { width } = page.getSize();
+    const pageLabel = `${index + 1} / ${pages.length}`;
+    const pageLabelWidth = font.widthOfTextAtSize(pageLabel, fontSize);
+
+    page.drawLine({
+      start: { x: sideInset, y: ruleY },
+      end: { x: width - sideInset, y: ruleY },
+      thickness: 0.6,
+      color: ruleColor,
+    });
+
+    page.drawText(label, {
+      x: sideInset,
+      y: footerY,
+      size: fontSize,
+      font,
+      color: footerColor,
+    });
+
+    page.drawText(pageLabel, {
+      x: width - sideInset - pageLabelWidth,
+      y: footerY,
+      size: fontSize,
+      font,
+      color: footerColor,
+    });
+  });
+
+  return Buffer.from(await pdfDocument.save());
 }
 
 async function writePdfOutputs(outputFileName, pdfBytes) {
@@ -204,11 +370,49 @@ async function writePdfOutputs(outputFileName, pdfBytes) {
   return { downloadsOutputPath, distOutputPath };
 }
 
+async function exportPdfVariant(page, port, cvName, variantConfig) {
+  const outputFileName = `${downloadBaseName(cvName, variantConfig.variant)}.pdf`;
+  const pdfOptions = variantConfig.buildPdfOptions(cvName);
+
+  await page.goto(`http://127.0.0.1:${port}${variantConfig.routePath}`, {
+    waitUntil: "networkidle0",
+  });
+  await page.waitForSelector(variantConfig.waitSelector);
+  await page.evaluate(async () => {
+    if ("fonts" in document) {
+      await document.fonts.ready;
+    }
+  });
+
+  if (variantConfig.pageStyle) {
+    await page.addStyleTag({ content: variantConfig.pageStyle });
+  }
+
+  console.log(
+    `Generating ${variantConfig.variant} PDF...`,
+    path.join(downloadsDirectory, outputFileName),
+  );
+
+  let pdfBytes = await page.pdf(pdfOptions);
+  if (variantConfig.stampFooters) {
+    pdfBytes = await stampLongPdfFooters(pdfBytes, cvName);
+  }
+
+  const { downloadsOutputPath, distOutputPath } = await writePdfOutputs(
+    outputFileName,
+    pdfBytes,
+  );
+  const pageCount = await variantConfig.validatePageCount(pdfBytes);
+
+  console.log(`PDF generated: ${downloadsOutputPath}`);
+  console.log(`PDF copied to: ${distOutputPath}`);
+  console.log(`PDF pages: ${pageCount}`);
+}
+
 async function exportPdf() {
   await assertBuildOutputExists();
 
   const cvName = await loadCvName();
-  const outputFileName = `${downloadBaseName(cvName)}.pdf`;
   const browserExecutablePath = findBrowserExecutable();
   const { port, server } = await startStaticServer();
   let browser;
@@ -227,35 +431,10 @@ async function exportPdf() {
 
     const page = await browser.newPage();
     await page.emulateMediaType("print");
-    await page.goto(`http://127.0.0.1:${port}${pdfRoutePath}`, {
-      waitUntil: "networkidle0",
-    });
-    await page.waitForSelector(".pdf-page");
-    await page.evaluate(async () => {
-      if ("fonts" in document) {
-        await document.fonts.ready;
-      }
-    });
 
-    console.log(
-      "Generating PDF...",
-      path.join(downloadsDirectory, outputFileName),
-    );
-
-    const pdfBytes = await page.pdf({
-      preferCSSPageSize: true,
-      printBackground: true,
-    });
-
-    const { downloadsOutputPath, distOutputPath } = await writePdfOutputs(
-      outputFileName,
-      pdfBytes,
-    );
-
-    const pageCount = await validatePdfPageCount(pdfBytes);
-    console.log(`PDF generated: ${downloadsOutputPath}`);
-    console.log(`PDF copied to: ${distOutputPath}`);
-    console.log(`PDF pages: ${pageCount}`);
+    for (const variantConfig of pdfVariants) {
+      await exportPdfVariant(page, port, cvName, variantConfig);
+    }
   } finally {
     if (browser) {
       await browser.close();

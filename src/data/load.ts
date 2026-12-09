@@ -28,6 +28,14 @@ export function loadCv(): Cv {
   return cv;
 }
 
-export function downloadFileName(cvData: Cv, extension: "pdf" | "rtf"): string {
-  return `${cvData.name.trim().replace(/\s+/g, "_")}_CV.${extension}`;
+export type DownloadVariant = "short" | "long";
+
+export function downloadFileName(
+  cvData: Cv,
+  extension: "pdf" | "rtf",
+  variant: DownloadVariant = "short",
+): string {
+  const base = `${cvData.name.trim().replace(/\s+/g, "_")}_CV`;
+  const stem = variant === "long" ? `${base}_Long` : base;
+  return `${stem}.${extension}`;
 }

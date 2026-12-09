@@ -19,8 +19,10 @@ export function resolvePerson(value = process.env.CV_PERSON) {
 
 /**
  * @param {string} name
+ * @param {"short" | "long"} [variant="short"]
  * @returns {string}
  */
-export function downloadBaseName(name) {
-  return `${name.trim().replace(/\s+/g, "_")}_CV`;
+export function downloadBaseName(name, variant = "short") {
+  const base = `${name.trim().replace(/\s+/g, "_")}_CV`;
+  return variant === "long" ? `${base}_Long` : base;
 }

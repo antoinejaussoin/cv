@@ -7,7 +7,7 @@ const lr = "  ";
 
 const myCv: Cv = {
   name: "Antoine Jaussoin",
-  bio: "43 years old, married, dual French-British citizen",
+  bio: "44 years old, married, dual French-British citizen",
   title: "Senior Full-Stack Engineer",
   subtitle: "React - TypeScript / JavaScript - Node.js - .NET",
   email: "work@jaussoin.com",
@@ -27,7 +27,8 @@ const myCv: Cv = {
   profile: `I'm a **Senior Full-Stack Engineer** with extensive experience in the **financial industry**.${lr}
 I'm currently a **Lead Engineer** at **Balyasny Asset Management**, a global multi-strategy hedge fund, where I lead the Risk UI team. The team is responsible for several UI platforms, including **Risk Hub**, the firm's flagship risk management platform.${lr}
 Previously, I was **UI Tech Lead** at **Wayve**, an autonomous driving company, where I led the UI team responsible for the company's interfaces, from the in-car tablet experience to drive analysis tools.${lr}
-I'm also the author of several **open-source projects**, including [Retrospected](https://www.retrospected.com), an Agile retrospective platform.`,
+I'm also the author of several **open-source projects**, including [Retrospected](https://www.retrospected.com), an Agile retrospective platform.${lr}
+I have spent the last few years working with **AI**, mostly **Claude** and **OpenAI**, and I use it to massively increase my productivity while keeping code-quality high.`,
 
   pdfSummary:
     "Engineering leader with deep front-end and full-stack experience across hedge funds, banks, autonomous driving, and product delivery.",
@@ -324,10 +325,14 @@ The most challenging was the **in-car UI**, which had to deliver a high-performa
         "TanStack Query",
         "Docker / K8s",
       ],
-      website: "https://www.bamfunds.com/",
-      description: `As Balyasny Asset Management's **Lead Engineer**, I am responsible for the **Risk UI team**,
-which owns a suite of applications used by the firm's risk managers and which are critical to the firm's risk management process.${lr}
-One of these applications is **Risk Hub**, BAM's **flagship risk platform**.`,
+      website: "https://www.bamfunds.com",
+      description: `As Balyasny Asset Management's **Lead Engineer**, I am responsible for the **Risk UI team**, a team
+spanning London, New-York and Warsaw, and own a suite of applications used by the firm's risk managers and which are critical to the firm's risk management process.${lr}
+One of these applications is **Risk Hub**, BAM's **flagship risk platform**.${lr}
+The platform has two main areas: *Investigation* and *Reporting*.${lr}
+Investigation meant that a user can slice and dice their risk, picking any measure (we had a few hundreds, for example **vol**, **PnL**, **DV01** etc.) across any dimensions (the **pod level**, the **business**, the **strategy**...).${lr}
+On the reporting side, the user was provided with **a no-code solution** (through data definition, data manipulation, and custom rendering) to build their reports, instead of relying on Python notebooks as they did previously.${lr}
+`,
       shortDescription:
         "Lead the Risk UI team responsible for Risk Hub and other applications used by BAM risk managers.",
     },
@@ -430,6 +435,17 @@ Comfortable with the parts that make TypeScript valuable in large codebases:${lr
 Experience ranges from Node 0.12 to Node 22, along with npm and Yarn.`,
       shortDescription:
         "Strong server-side JavaScript experience across Node eras, tooling, and front-end build workflows.",
+    },
+    {
+      name: "AI",
+      level: "Advanced",
+      startYear: 2023,
+      related: ["Claude Opus 5.5", "OpenAI Sol", "OpenAI Astra"],
+      description: `I have worked with large language models for the last few years, mostly **Claude** — currently **Opus 5.5** — and **OpenAI**, including **Sol**, **Astra**, and others.${lr}
+They are now essential to software engineering, and finding the balance between speed and quality is key.
+`,
+      shortDescription:
+        "Hands-on work with Claude and OpenAI models as part of day-to-day engineering.",
     },
     {
       name: ".NET",

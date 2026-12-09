@@ -28,7 +28,10 @@ Generate the downloadable RTF and PDF files for every person with:
 make generate
 ```
 
-This writes files to `downloads/<person>/` and refreshes the copies under `dist/<person>/downloads/`.
+This writes short and long variants for each person to `downloads/<person>/` and refreshes the copies under `dist/<person>/downloads/`:
+
+- `{Name}_CV.pdf` / `{Name}_CV.rtf` — short (print-ready summary)
+- `{Name}_CV_Long.pdf` / `{Name}_CV_Long.rtf` — full profile and long descriptions
 
 ## Build
 

@@ -136,7 +136,12 @@ function trimTrailingSpacers(paragraphs) {
   }
 }
 
-function buildDocumentParagraphs(cvData) {
+/**
+ * @param {Record<string, any>} cvData
+ * @param {"short" | "long"} variant
+ */
+function buildDocumentParagraphs(cvData, variant = "short") {
+  const useLongCopy = variant === "long";
   const work = [...cvData.work].sort((left, right) =>
     right.dates.from.localeCompare(left.dates.from),
   );
@@ -210,7 +215,12 @@ function buildDocumentParagraphs(cvData) {
         );
       }
 
-      pushTextBlock(paragraphs, job.shortDescription || job.description);
+      pushTextBlock(
+        paragraphs,
+        useLongCopy
+          ? job.description || job.shortDescription
+          : job.shortDescription || job.description,
+      );
       pushSpacer(paragraphs);
     }
 
@@ -233,7 +243,7 @@ function buildDocumentParagraphs(cvData) {
         ),
       );
 
-      pushTextBlock(paragraphs, item.description);
+      pushTextBlock(paragraphs, item.description || item.shortDescription);
 
       pushSpacer(paragraphs);
     }
@@ -263,7 +273,12 @@ function buildDocumentParagraphs(cvData) {
         );
       }
 
-      pushTextBlock(paragraphs, skill.shortDescription || skill.description);
+      pushTextBlock(
+        paragraphs,
+        useLongCopy
+          ? skill.description || skill.shortDescription
+          : skill.shortDescription || skill.description,
+      );
       pushSpacer(paragraphs);
     }
 
@@ -427,13 +442,15 @@ async function writeOutputs(outputFileName, rtfContent) {
   return { downloadsOutputPath, distOutputPath };
 }
 
-async function exportRtf() {
-  const cvData = await loadCvData();
-  const outputFileName = `${downloadBaseName(cvData.name)}.rtf`;
-  const documentParagraphs = buildDocumentParagraphs(cvData);
+async function exportRtfVariant(cvData, variant) {
+  const outputFileName = `${downloadBaseName(cvData.name, variant)}.rtf`;
+  const documentParagraphs = buildDocumentParagraphs(cvData, variant);
   const rtfContent = renderRtf(documentParagraphs);
 
-  await removeStaleOutputs(outputFileName);
+  if (variant === "short") {
+    await removeStaleOutputs(outputFileName);
+  }
+
   const { downloadsOutputPath, distOutputPath } = await writeOutputs(
     outputFileName,
     rtfContent,
@@ -442,6 +459,14 @@ async function exportRtf() {
   console.log(`RTF generated: ${downloadsOutputPath}`);
   console.log(`RTF copied to: ${distOutputPath}`);
   console.log(`Download URL: /downloads/${outputFileName}`);
+}
+
+async function exportRtf() {
+  const cvData = await loadCvData();
+
+  for (const variant of ["short", "long"]) {
+    await exportRtfVariant(cvData, variant);
+  }
 }
 
 exportRtf().catch((error) => {
