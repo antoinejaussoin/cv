@@ -331,8 +331,7 @@ spanning London, New-York and Warsaw, and own a suite of applications used by th
 One of these applications is **Risk Hub**, BAM's **flagship risk platform**.${lr}
 The platform has two main areas: *Investigation* and *Reporting*.${lr}
 Investigation meant that a user can slice and dice their risk, picking any measure (we had a few hundreds, for example **vol**, **PnL**, **DV01** etc.) across any dimensions (the **pod level**, the **business**, the **strategy**...).${lr}
-On the reporting side, the user was provided with **a no-code solution** (through data definition, data manipulation, and custom rendering) to build their reports, instead of relying on
-Python notebooks as they did previously.${lr}
+On the reporting side, the user was provided with **a no-code solution** (through data definition, data manipulation, and custom rendering) to build their reports, instead of relying on Python notebooks as they did previously.${lr}
 `,
       shortDescription:
         "Lead the Risk UI team responsible for Risk Hub and other applications used by BAM risk managers.",
