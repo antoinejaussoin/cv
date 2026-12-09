@@ -7,7 +7,7 @@ const lr = "  ";
 
 const myCv: Cv = {
   name: "Antoine Jaussoin",
-  bio: "43 years old, married, dual French-British citizen",
+  bio: "44 years old, married, dual French-British citizen",
   title: "Senior Full-Stack Engineer",
   subtitle: "React - TypeScript / JavaScript - Node.js - .NET",
   email: "work@jaussoin.com",
@@ -324,10 +324,15 @@ The most challenging was the **in-car UI**, which had to deliver a high-performa
         "TanStack Query",
         "Docker / K8s",
       ],
-      website: "https://www.bamfunds.com/",
-      description: `As Balyasny Asset Management's **Lead Engineer**, I am responsible for the **Risk UI team**,
-which owns a suite of applications used by the firm's risk managers and which are critical to the firm's risk management process.${lr}
-One of these applications is **Risk Hub**, BAM's **flagship risk platform**.`,
+      website: "https://www.bamfunds.com",
+      description: `As Balyasny Asset Management's **Lead Engineer**, I am responsible for the **Risk UI team**, a team
+spanning London, New-York and Warsaw, and own a suite of applications used by the firm's risk managers and which are critical to the firm's risk management process.${lr}
+One of these applications is **Risk Hub**, BAM's **flagship risk platform**.${lr}
+The platform has two main areas: "*Investigation*" and "*Reporting*".${lr}
+Investigation meant that a user can slice and dice their risk, picking any measure (we had a few hundreds, for example **vol**, **PnL**, **DV01** etc.) across any dimensions (the **pod level**, the **business**, the **strategy**...).${lr}
+On the reporting side, the user was provided with **a no-code solution** (through data definition, data manipulation, and custom rendering) to build their reports, instead of relying on
+Python notebooks as they did previously.${lr}
+`,
       shortDescription:
         "Lead the Risk UI team responsible for Risk Hub and other applications used by BAM risk managers.",
     },
