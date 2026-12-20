@@ -65,18 +65,140 @@ function field(
   path: string,
   onInput: (value: string) => void,
   multiline = false,
-): HTMLLabelElement {
-  const wrap = el("label", { class: "admin-field", "data-path": path });
-  const title = el("span", {}, [label]);
-  wrap.append(title);
+): HTMLDivElement {
+  const wrap = el("div", { class: "admin-field", "data-path": path });
+  const header = el("div", { class: "admin-field__header" });
+  const title = el("label", { class: "admin-field__label" }, [label]);
+  const inputId = `field-${path.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+  title.setAttribute("for", inputId);
+  const aiButton = el(
+    "button",
+    {
+      class: "admin-ai-button",
+      type: "button",
+      "aria-label": `Edit ${label} with AI`,
+    },
+    ["AI"],
+  );
+  header.append(title, aiButton);
+
   const input = multiline ? el("textarea") : el("input", { type: "text" });
+  input.id = inputId;
   input.value = value;
   input.addEventListener("input", () => {
     onInput(input.value);
     refreshChangeUi();
   });
-  wrap.append(input);
+  aiButton.addEventListener("click", () => {
+    openFieldAiModal({
+      label,
+      value: input.value,
+      multiline,
+      onSave: (nextValue) => {
+        input.value = nextValue;
+        onInput(nextValue);
+        refreshChangeUi();
+      },
+    });
+  });
+  wrap.append(header, input);
   return wrap;
+}
+
+function openFieldAiModal(options: {
+  label: string;
+  value: string;
+  multiline: boolean;
+  onSave: (value: string) => void;
+}): void {
+  document.getElementById("admin-ai-modal")?.remove();
+
+  const overlay = el("div", {
+    class: "admin-modal",
+    id: "admin-ai-modal",
+    role: "dialog",
+    "aria-modal": "true",
+    "aria-labelledby": "admin-ai-modal-title",
+  });
+  const dialog = el("div", { class: "admin-modal__dialog" });
+  const title = el("h2", { id: "admin-ai-modal-title" }, [`Edit ${options.label} with AI`]);
+  const currentLabel = el("label", { class: "admin-field" });
+  currentLabel.append(el("span", {}, ["Current text"]));
+  const currentInput = options.multiline
+    ? el("textarea")
+    : el("textarea", { class: "admin-modal__short" });
+  currentInput.value = options.value;
+
+  const promptLabel = el("label", { class: "admin-field" });
+  promptLabel.append(el("span", {}, ["Prompt"]));
+  const promptInput = el("textarea", { class: "admin-modal__prompt" });
+  promptInput.placeholder = "Make this shorter and more specific...";
+
+  const status = el("p", { class: "admin-modal__status admin-muted" });
+  const actions = el("div", { class: "admin-actions" });
+  const send = el("button", { class: "admin-button", type: "button" }, ["Send"]);
+  const save = el("button", { class: "admin-button", type: "button" }, ["Save"]);
+  const cancel = el("button", { class: "admin-button admin-button--secondary", type: "button" }, ["Cancel"]);
+
+  const close = () => overlay.remove();
+
+  send.addEventListener("click", async () => {
+    const prompt = promptInput.value.trim();
+    if (!prompt) {
+      status.textContent = "Enter a prompt.";
+      status.className = "admin-modal__status admin-alert admin-alert--error";
+      return;
+    }
+
+    send.disabled = true;
+    save.disabled = true;
+    status.className = "admin-modal__status admin-muted";
+    status.textContent = "Asking Claude to rewrite this field...";
+
+    try {
+      const response = await fetch("/api/admin/ai-field", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: currentInput.value,
+          prompt,
+          fieldLabel: options.label,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.error || "Claude request failed");
+      }
+      currentInput.value = payload.text;
+      status.textContent = "Review the rewritten text, then save or send another prompt.";
+    } catch (error) {
+      status.className = "admin-modal__status admin-alert admin-alert--error";
+      status.textContent = error instanceof Error ? error.message : "Claude request failed";
+    } finally {
+      send.disabled = false;
+      save.disabled = false;
+    }
+  });
+
+  save.addEventListener("click", () => {
+    options.onSave(currentInput.value);
+    close();
+  });
+  cancel.addEventListener("click", close);
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) close();
+  });
+  overlay.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") close();
+  });
+
+  actions.append(send, save, cancel);
+  dialog.append(title, currentLabel, promptLabel, status, actions);
+  currentLabel.append(currentInput);
+  promptLabel.append(promptInput);
+  overlay.append(dialog);
+  document.body.append(overlay);
+  promptInput.focus();
 }
 
 function moveItem<T>(items: T[], index: number, direction: -1 | 1): void {
@@ -144,9 +266,7 @@ function applyFieldMarks(changes: CvChange[]): void {
       node.classList.add("admin-field--modified");
     }
 
-    const label = node.matches("label")
-      ? node.querySelector("span")
-      : node.querySelector("h3, strong, span");
+    const label = node.querySelector(".admin-field__label, h3, strong, span");
     label?.append(badge(kind === "added" ? "added" : "modified"));
   });
 }

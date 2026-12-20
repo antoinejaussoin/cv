@@ -51,3 +51,41 @@ Preserve markdown in profile and description fields.`,
 
   return parseCv(result.data);
 }
+
+export async function editFieldWithClaude(
+  text: string,
+  prompt: string,
+  fieldLabel: string,
+): Promise<string> {
+  const apiKey = getAnthropicApiKey();
+  if (!apiKey) {
+    throw new Error("ANTHROPIC_API_KEY is not set.");
+  }
+
+  const client = new Anthropic({ apiKey });
+  const response = await client.messages.create({
+    model: getClaudeModel(),
+    max_tokens: 4000,
+    system: `You rewrite a single CV field. Return only the revised field text, with no markdown fences and no commentary.
+Keep the same general format as the original: plain text stays plain text, markdown stays markdown.
+Do not add a title or label unless the user asks for it.`,
+    messages: [
+      {
+        role: "user",
+        content: `Field: ${fieldLabel}\n\nCurrent text:\n${text}\n\nUser request:\n${prompt}`,
+      },
+    ],
+  });
+
+  const revised = response.content
+    .filter((block) => block.type === "text")
+    .map((block) => block.text)
+    .join("\n")
+    .trim();
+
+  if (!revised) {
+    throw new Error("Claude returned an empty field.");
+  }
+
+  return revised.replace(/^```(?:\w+)?\s*([\s\S]*?)```$/, "$1").trim();
+}

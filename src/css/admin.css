@@ -201,10 +201,72 @@
 }
 
 .admin-field label,
-.admin-field span {
+.admin-field span,
+.admin-field__label {
   font-size: 0.86rem;
   font-weight: 600;
   color: var(--color-muted);
+}
+
+.admin-field__header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.admin-ai-button {
+  min-height: 1.7rem;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-ink-strong);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.admin-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(11, 16, 32, 0.45);
+}
+
+.admin-modal__dialog {
+  width: min(40rem, 100%);
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-lg);
+  background: #fff;
+  box-shadow: var(--shadow-lg);
+}
+
+.admin-modal__dialog h2 {
+  margin: 0;
+  font-family: var(--font-display);
+}
+
+.admin-modal__dialog textarea {
+  min-height: 8rem;
+}
+
+.admin-modal__short {
+  min-height: 5rem;
+}
+
+.admin-modal__prompt {
+  min-height: 6rem;
+}
+
+.admin-modal__status {
+  margin: 0;
 }
 
 .admin-field input,
