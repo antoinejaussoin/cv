@@ -1,0 +1,43 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import { publicCvPath } from "../../../lib/cv";
+import { getVersionById } from "../../../lib/db";
+
+const version = await getVersionById(Astro.params.id ?? "");
+if (!version) {
+  return new Response("Not found", { status: 404 });
+}
+---
+
+<AdminLayout title={`Edit ${version.label}`}>
+  <main class="admin-shell">
+    <div class="admin-topbar">
+      <div>
+        <h1>{version.label}</h1>
+        <p class="admin-muted">
+          Public URL: <a href={publicCvPath(version)}>{publicCvPath(version)}</a>
+        </p>
+      </div>
+      <div class="admin-actions">
+        <a class="admin-button admin-button--secondary" href="/admin">All versions</a>
+        <a class="admin-button admin-button--secondary" href={publicCvPath(version)}>Preview</a>
+      </div>
+    </div>
+
+    <div id="editor-status"></div>
+    <div
+      id="cv-editor"
+      data-version-id={version.id}
+      data-canonical={version.isCanonical ? "true" : "false"}
+      data-label={version.label}
+      data-slug={version.slug ?? ""}
+    >
+    </div>
+    <script type="application/json" id="cv-editor-data" set:html={JSON.stringify(version.data)} />
+  </main>
+</AdminLayout>
+
+<script>
+  import { mountEditor } from "../../../scripts/admin-editor";
+  mountEditor();
+</script>

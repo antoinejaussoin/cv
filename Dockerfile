@@ -1,38 +1,27 @@
-FROM node:26-bookworm-slim AS node
+FROM node:26-bookworm-slim
 
 WORKDIR /home/node/app
 
-RUN mkdir -p /home/node/app/node_modules && chown -R node:node /home/node/app
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends chromium fonts-liberation \
+  && rm -rf /var/lib/apt/lists/*
 
-COPY ./package.json ./
-COPY ./package-lock.json ./
+COPY ./package.json ./package-lock.json ./
+RUN npm ci
 
-RUN chown -R node:node /home/node/app
+COPY --chown=node:node . .
+
+RUN npm run build \
+  && mkdir -p /home/node/app/data/uploads /home/node/app/data/generated /home/node/app/data/cache \
+  && chown -R node:node /home/node/app
+
+ENV HOST=0.0.0.0
+ENV PORT=4321
+ENV NODE_ENV=production
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
 USER node
 
-RUN npm ci
+EXPOSE 4321
 
-COPY --chown=node:node ./src ./src
-COPY --chown=node:node ./scripts ./scripts
-COPY --chown=node:node ./public ./public
-COPY --chown=node:node ./downloads ./downloads
-COPY --chown=node:node ./people.mjs ./people.mjs
-COPY --chown=node:node ./astro.config.mjs ./astro.config.mjs
-COPY --chown=node:node ./tsconfig.json ./tsconfig.json
-
-RUN npm run build
-
-FROM nginx:alpine
-
-ENV CV_PERSON=antoine
-ENV NGINX_ENVSUBST_FILTER=^CV_PERSON$
-
-COPY --from=node /home/node/app/dist /usr/share/nginx/cvs
-COPY ./docker/nginx.conf.template /etc/nginx/templates/default.conf.template
-COPY ./docker/docker-entrypoint.sh /cv-entrypoint.sh
-
-RUN chmod +x /cv-entrypoint.sh
-
-ENTRYPOINT ["/cv-entrypoint.sh"]
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["node", "./dist/server/entry.mjs"]

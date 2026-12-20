@@ -1,67 +1,58 @@
 # CV
 
-This repository builds one Docker image that contains every person's CV. The live site for Antoine is at [www.jaussoin.com](https://www.jaussoin.com).
+This repository serves Antoine's CV from a Node app with Postgres. The live site is at [www.jaussoin.com](https://www.jaussoin.com).
 
-## People
+- `/` is the canonical CV
+- `/admin` is the password-protected editor
+- `/{slug}` is a tailored version created in admin
 
-Supported `CV_PERSON` values:
-
-- `antoine` (default)
-- `claire`
-
-Person data lives in `src/data/people/<slug>.ts`. Portraits and other personal images live in `src/images/<slug>/`.
+Claire's previous CV data is kept in [`backup/claire.ts`](backup/claire.ts).
 
 ## Local development
 
-Run a single person's site (defaults to Antoine):
+Start Postgres and pgAdmin:
 
 ```bash
+docker compose up postgres pgadmin
+```
+
+Copy the example environment file and install dependencies:
+
+```bash
+cp .env.example .env
+npm install
 npm run dev
-CV_PERSON=claire npm run dev
 ```
 
-## Downloads
+The site runs at [http://localhost:3000](http://localhost:3000). Admin is at [http://localhost:3000/admin](http://localhost:3000/admin). pgAdmin is at [http://localhost:5050](http://localhost:5050) with `admin@example.com` / `admin`. Connect it to host `localhost`, port `5432`, database `cv`, user `cv`, password `cv`.
 
-Generate the downloadable RTF and PDF files for every person with:
+On first boot the app seeds the canonical CV from `src/data/seed.ts`, then generates PDF and RTF downloads.
 
-```bash
-make generate
-```
+## Environment
 
-This writes short and long variants for each person to `downloads/<person>/` and refreshes the copies under `dist/<person>/downloads/`:
-
-- `{Name}_CV.pdf` / `{Name}_CV.rtf` — short (print-ready summary)
-- `{Name}_CV_Long.pdf` / `{Name}_CV_Long.rtf` — full profile and long descriptions
-
-## Build
-
-Build every person's static site into `dist/<person>/` with:
-
-```bash
-npm run build
-```
-
-The Docker image build uses that multi-person output and does not generate PDFs inside the image.
+| Variable | Purpose |
+| --- | --- |
+| `ADMIN_PASSWORD` | Password for `/admin` |
+| `SESSION_SECRET` | Signs the admin session cookie |
+| `ANTHROPIC_API_KEY` | Claude API key for editor assistance |
+| `CLAUDE_MODEL` | Claude model ID, default `claude-sonnet-5-5` |
+| `DATABASE_URL` | Postgres connection string |
+| `SITE_URL` | Public site URL used for canonical SEO tags |
 
 ## Docker
 
-The image serves the person named by `CV_PERSON`:
-
 ```bash
-docker run -p 3100:80 -e CV_PERSON=antoine antoinejaussoin/cv:latest
-docker run -p 3101:80 -e CV_PERSON=claire antoinejaussoin/cv:latest
+cp .env.example .env
+docker compose up --build
 ```
 
-Or with Compose:
+The app is then available on [http://localhost:3600](http://localhost:3600).
 
-```yaml
-environment:
-  CV_PERSON: claire
-```
+## Downloads
 
-Makefile helper:
+Saving a CV version regenerates:
 
-```bash
-make run
-make run CV_PERSON=claire
-```
+- `{Name}_CV.pdf` / `{Name}_CV.rtf` — short
+- `{Name}_CV_Long.pdf` / `{Name}_CV_Long.rtf` — full
+
+Canonical files stay at `/downloads/...`. Tailored versions use `/{slug}/downloads/...`.

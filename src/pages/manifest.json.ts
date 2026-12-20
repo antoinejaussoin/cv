@@ -1,8 +1,8 @@
 import type { APIRoute } from "astro";
-import { loadCv } from "../data/load";
+import { getCanonicalVersion } from "../lib/db";
 
 export const GET: APIRoute = async () => {
-  const cv = loadCv();
+  const cv = (await getCanonicalVersion()).data;
   const shortName = cv.name
     .split(/\s+/)
     .map((part) => part[0])

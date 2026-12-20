@@ -1,13 +1,17 @@
 ---
 import PdfLayout from "../layouts/PdfLayout.astro";
-import { Picture } from "astro:assets";
 import { marked } from "marked";
 import "../css/pdf-cv.css";
 import "../css/pdf-cv-long.css";
-import { loadCv } from "../data/load";
+import { loadPublicVersion } from "../lib/cv";
 import type { DateRange, Skill } from "../types";
 
-const cv = loadCv();
+const slug = Astro.url.searchParams.get("slug") ?? undefined;
+const version = await loadPublicVersion(slug);
+if (!version) {
+  return new Response("Not found", { status: 404 });
+}
+const cv = version.data;
 const sortedWork = [...cv.work].sort((left, right) =>
   right.dates.from.localeCompare(left.dates.from),
 );
@@ -96,6 +100,13 @@ function getYears(startYear: number) {
 function buildSkillMeta(skill: Skill) {
   return `${skill.level} · ${getYears(skill.startYear)} yrs`;
 }
+
+const showProfile =
+  cv.sections.find((section) => section.id === "profile")?.visible !== false;
+const showWork = cv.sections.find((section) => section.id === "work")?.visible !== false;
+const showSkills = cv.sections.find((section) => section.id === "skills")?.visible !== false;
+const showEducation =
+  cv.sections.find((section) => section.id === "education")?.visible !== false;
 ---
 
 <PdfLayout
@@ -146,11 +157,10 @@ function buildSkillMeta(skill: Skill) {
           portrait && (
             <aside class="pdf-hero__aside">
               <div class="pdf-portrait-frame">
-                <Picture
+                <img
                   src={portrait.src}
-                  formats={["avif", "webp"]}
-                  widths={[150, 300]}
-                  sizes="12rem"
+                  width={portrait.width}
+                  height={portrait.height}
                   alt={`Portrait of ${cv.name}`}
                   class="pdf-portrait"
                   loading="eager"
@@ -162,7 +172,7 @@ function buildSkillMeta(skill: Skill) {
       </header>
 
       {
-        profileHtml && (
+        showProfile && profileHtml && (
           <section class="pdf-section pdf-long-section">
             <div class="pdf-section__header">
               <p class="pdf-section__eyebrow">Profile</p>
@@ -174,7 +184,7 @@ function buildSkillMeta(skill: Skill) {
       }
 
       {
-        workEntries.length > 0 && (
+        showWork && workEntries.length > 0 && (
           <section class="pdf-section pdf-long-section">
             <div class="pdf-section__header">
               <p class="pdf-section__eyebrow">Career</p>
@@ -211,7 +221,7 @@ function buildSkillMeta(skill: Skill) {
       }
 
       {
-        skillEntries.length > 0 && (
+        showSkills && skillEntries.length > 0 && (
           <section class="pdf-section pdf-long-section">
             <div class="pdf-section__header">
               <p class="pdf-section__eyebrow">Capabilities</p>
@@ -241,7 +251,7 @@ function buildSkillMeta(skill: Skill) {
       }
 
       {
-        educationEntries.length > 0 && (
+        showEducation && educationEntries.length > 0 && (
           <section class="pdf-section pdf-long-section">
             <div class="pdf-section__header">
               <p class="pdf-section__eyebrow">Background</p>

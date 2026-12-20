@@ -1,11 +1,15 @@
 ---
 import PdfLayout from "../layouts/PdfLayout.astro";
-import { Picture } from "astro:assets";
 import "../css/pdf-cv.css";
-import { loadCv } from "../data/load";
+import { loadPublicVersion } from "../lib/cv";
 import type { DateRange, Skill } from "../types";
 
-const cv = loadCv();
+const slug = Astro.url.searchParams.get("slug") ?? undefined;
+const version = await loadPublicVersion(slug);
+if (!version) {
+  return new Response("Not found", { status: 404 });
+}
+const cv = version.data;
 const sortedWork = [...cv.work].sort((left, right) =>
   right.dates.from.localeCompare(left.dates.from),
 );
@@ -76,6 +80,11 @@ function getYears(startYear: number) {
 function buildSkillMeta(skill: Skill) {
   return `${skill.level} · ${getYears(skill.startYear)} yrs`;
 }
+
+const showWork = cv.sections.find((section) => section.id === "work")?.visible !== false;
+const showSkills = cv.sections.find((section) => section.id === "skills")?.visible !== false;
+const showEducation =
+  cv.sections.find((section) => section.id === "education")?.visible !== false;
 ---
 
 <PdfLayout
@@ -127,11 +136,10 @@ function buildSkillMeta(skill: Skill) {
           portrait && (
             <aside class="pdf-hero__aside">
               <div class="pdf-portrait-frame">
-                <Picture
+                <img
                   src={portrait.src}
-                  formats={["avif", "webp"]}
-                  widths={[150, 300]}
-                  sizes="12rem"
+                  width={portrait.width}
+                  height={portrait.height}
                   alt={`Portrait of ${cv.name}`}
                   class="pdf-portrait"
                   loading="eager"
@@ -144,65 +152,69 @@ function buildSkillMeta(skill: Skill) {
 
       <div class="pdf-grid pdf-grid--primary">
         <div class="pdf-column pdf-column--main">
-          <section class="pdf-section">
-            <div class="pdf-section__header">
-              <p class="pdf-section__eyebrow">Experience</p>
-              <h2>Recent Roles</h2>
-            </div>
+          {
+            showWork && (
+              <section class="pdf-section">
+                <div class="pdf-section__header">
+                  <p class="pdf-section__eyebrow">Experience</p>
+                  <h2>Recent Roles</h2>
+                </div>
 
-            <div class="pdf-experience-list">
-              {
-                recentWork.map((item) => (
-                  <article class="pdf-experience-card">
-                    <header class="pdf-experience-card__header">
-                      <div>
-                        <h3>{item.title}</h3>
-                        <p class="pdf-experience-card__meta">
-                          {item.company} · {item.location} · {item.type}
+                <div class="pdf-experience-list">
+                  {recentWork.map((item) => (
+                    <article class="pdf-experience-card">
+                      <header class="pdf-experience-card__header">
+                        <div>
+                          <h3>{item.title}</h3>
+                          <p class="pdf-experience-card__meta">
+                            {item.company} · {item.location} · {item.type}
+                          </p>
+                        </div>
+                        <p class="pdf-experience-card__period">
+                          {buildPeriod(item.dates)}
                         </p>
-                      </div>
-                      <p class="pdf-experience-card__period">
-                        {buildPeriod(item.dates)}
-                      </p>
-                    </header>
+                      </header>
 
-                    <p class="pdf-experience-card__techs">
-                      {item.techs.join(" · ")}
-                    </p>
-                    <p class="pdf-experience-card__summary">
-                      {item.shortDescription}
-                    </p>
-                  </article>
-                ))
-              }
-            </div>
-          </section>
+                      <p class="pdf-experience-card__techs">
+                        {item.techs.join(" · ")}
+                      </p>
+                      <p class="pdf-experience-card__summary">
+                        {item.shortDescription}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )
+          }
         </div>
 
         <aside class="pdf-column pdf-column--side">
-          <section class="pdf-section">
-            <div class="pdf-section__header">
-              <p class="pdf-section__eyebrow">Capabilities</p>
-              <h2>Technical Skills</h2>
-            </div>
+          {
+            showSkills && (
+              <section class="pdf-section">
+                <div class="pdf-section__header">
+                  <p class="pdf-section__eyebrow">Capabilities</p>
+                  <h2>Technical Skills</h2>
+                </div>
 
-            <div class="pdf-skill-list">
-              {
-                cv.skills.map((item) => (
-                  <article class="pdf-skill-card">
-                    <header class="pdf-skill-card__header">
-                      <h3>{item.name}</h3>
-                      <p>{buildSkillMeta(item)}</p>
-                    </header>
+                <div class="pdf-skill-list">
+                  {cv.skills.map((item) => (
+                    <article class="pdf-skill-card">
+                      <header class="pdf-skill-card__header">
+                        <h3>{item.name}</h3>
+                        <p>{buildSkillMeta(item)}</p>
+                      </header>
 
-                    <p class="pdf-skill-card__related">
-                      {item.related.join(" · ")}
-                    </p>
-                  </article>
-                ))
-              }
-            </div>
-          </section>
+                      <p class="pdf-skill-card__related">
+                        {item.related.join(" · ")}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )
+          }
         </aside>
       </div>
 
@@ -215,64 +227,68 @@ function buildSkillMeta(skill: Skill) {
     <section class="pdf-page" aria-label="PDF CV page 2">
       <div class="pdf-grid pdf-grid--secondary">
         <div class="pdf-column pdf-column--main">
-          <section class="pdf-section">
-            <div class="pdf-section__header">
-              <p class="pdf-section__eyebrow">Career History</p>
-              <h2>Earlier Roles</h2>
-            </div>
+          {
+            showWork && (
+              <section class="pdf-section">
+                <div class="pdf-section__header">
+                  <p class="pdf-section__eyebrow">Career History</p>
+                  <h2>Earlier Roles</h2>
+                </div>
 
-            <div class="pdf-experience-list">
-              {
-                earlierWork.map((item) => (
-                  <article class="pdf-experience-card">
-                    <header class="pdf-experience-card__header">
-                      <div>
-                        <h3>{item.title}</h3>
-                        <p class="pdf-experience-card__meta">
-                          {item.company} · {item.location} · {item.type}
+                <div class="pdf-experience-list">
+                  {earlierWork.map((item) => (
+                    <article class="pdf-experience-card">
+                      <header class="pdf-experience-card__header">
+                        <div>
+                          <h3>{item.title}</h3>
+                          <p class="pdf-experience-card__meta">
+                            {item.company} · {item.location} · {item.type}
+                          </p>
+                        </div>
+                        <p class="pdf-experience-card__period">
+                          {buildPeriod(item.dates)}
                         </p>
-                      </div>
-                      <p class="pdf-experience-card__period">
-                        {buildPeriod(item.dates)}
-                      </p>
-                    </header>
+                      </header>
 
-                    <p class="pdf-experience-card__techs">
-                      {item.techs.join(" · ")}
-                    </p>
-                    <p class="pdf-experience-card__summary">
-                      {item.shortDescription}
-                    </p>
-                  </article>
-                ))
-              }
-            </div>
-          </section>
+                      <p class="pdf-experience-card__techs">
+                        {item.techs.join(" · ")}
+                      </p>
+                      <p class="pdf-experience-card__summary">
+                        {item.shortDescription}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )
+          }
         </div>
 
         <aside class="pdf-column pdf-column--side">
-          <section class="pdf-section">
-            <div class="pdf-section__header">
-              <p class="pdf-section__eyebrow">Education</p>
-              <h2>Academic Background</h2>
-            </div>
+          {
+            showEducation && (
+              <section class="pdf-section">
+                <div class="pdf-section__header">
+                  <p class="pdf-section__eyebrow">Education</p>
+                  <h2>Academic Background</h2>
+                </div>
 
-            <div class="pdf-education-list">
-              {
-                sortedEducation.map((item) => (
-                  <article class="pdf-education-card">
-                    <p class="pdf-education-card__date">
-                      {monthYearFormatter.format(new Date(item.date))}
-                    </p>
-                    <h3>{item.diploma}</h3>
-                    <p class="pdf-education-card__meta">
-                      {item.school} · {item.location}
-                    </p>
-                  </article>
-                ))
-              }
-            </div>
-          </section>
+                <div class="pdf-education-list">
+                  {sortedEducation.map((item) => (
+                    <article class="pdf-education-card">
+                      <p class="pdf-education-card__date">
+                        {monthYearFormatter.format(new Date(item.date))}
+                      </p>
+                      <h3>{item.diploma}</h3>
+                      <p class="pdf-education-card__meta">
+                        {item.school} · {item.location}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )
+          }
         </aside>
       </div>
 

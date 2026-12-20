@@ -583,6 +583,39 @@ select {
   margin-top: 1.5rem;
 }
 
+.content-layout--stacked {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.project-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.project-card-modern {
+  display: grid;
+  gap: 1rem;
+  padding: 1.1rem;
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(26, 34, 53, 0.08);
+}
+
+.project-card-modern__image {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}
+
+.project-card-modern__body h3 {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-display);
+}
+
+.project-card-modern__body a {
+  font-weight: 600;
+}
+
 .main-column,
 .side-column {
   display: grid;

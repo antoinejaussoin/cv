@@ -1,0 +1,13 @@
+---
+import CvSite from "../components/CvSite.astro";
+import { loadPublicVersion } from "../lib/cv";
+
+const slug = Astro.params.slug ?? "";
+const version = await loadPublicVersion(slug);
+
+if (!version || version.isCanonical) {
+  return new Response("Not found", { status: 404 });
+}
+---
+
+<CvSite version={version} />

@@ -1,7 +1,4 @@
-import retrospectedImage from "../../images/projects/retrospected-new.png";
-import vrPlayerImage2x from "../../images/projects/vr-player-2x.jpg";
-import portraitImage1x from "../../images/antoine/portrait2026.jpeg";
-import type { Cv } from "../../types";
+import { DEFAULT_SECTIONS, type Cv } from "../types";
 
 const lr = "  ";
 
@@ -18,7 +15,7 @@ const myCv: Cv = {
 
   portrait: [
     {
-      src: portraitImage1x,
+      src: "/images/antoine/portrait2026.jpeg",
       width: 969,
       height: 1085,
     },
@@ -474,12 +471,12 @@ Available on GitHub: [github.com/antoinejaussoin/retro-board](https://github.com
       website: "https://www.retrospected.com",
       pictures: [
         {
-          src: retrospectedImage,
+          src: "/images/projects/retrospected-new.png",
           width: 430,
           height: 225,
         },
         {
-          src: retrospectedImage,
+          src: "/images/projects/retrospected-new.png",
           width: 860,
           height: 450,
         },
@@ -493,18 +490,19 @@ Available on GitHub: [github.com/antoinejaussoin/retro-board](https://github.com
       website: "https://antoinejaussoin.github.io",
       pictures: [
         {
-          src: vrPlayerImage2x,
+          src: "/images/projects/vr-player-2x.jpg",
           width: 430,
           height: 225,
         },
         {
-          src: vrPlayerImage2x,
+          src: "/images/projects/vr-player-2x.jpg",
           width: 860,
           height: 450,
         },
       ],
     },
   ],
+  sections: DEFAULT_SECTIONS,
 };
 
 export default myCv;

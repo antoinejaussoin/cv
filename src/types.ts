@@ -1,3 +1,18 @@
+export const SECTION_IDS = [
+  "profile",
+  "work",
+  "skills",
+  "education",
+  "projects",
+] as const;
+
+export type SectionId = (typeof SECTION_IDS)[number];
+
+export interface CvSection {
+  id: SectionId;
+  visible: boolean;
+}
+
 export interface Cv {
   name: string;
   bio: string;
@@ -16,6 +31,7 @@ export interface Cv {
   education: Education[];
   skills: Skill[];
   projects: Project[];
+  sections: CvSection[];
 }
 
 export interface SocialLink {
@@ -25,7 +41,7 @@ export interface SocialLink {
 }
 
 export interface Picture {
-  src: ImageMetadata;
+  src: string;
   width: number;
   height: number;
 }
@@ -72,3 +88,21 @@ export interface Project {
   website: string;
   pictures: Picture[];
 }
+
+export interface CvVersion {
+  id: string;
+  slug: string | null;
+  isCanonical: boolean;
+  label: string;
+  data: Cv;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const DEFAULT_SECTIONS: CvSection[] = [
+  { id: "profile", visible: true },
+  { id: "work", visible: true },
+  { id: "skills", visible: true },
+  { id: "education", visible: true },
+  { id: "projects", visible: false },
+];

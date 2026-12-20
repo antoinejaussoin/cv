@@ -1,0 +1,61 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { publicCvPath } from "../../lib/cv";
+import { listVersions } from "../../lib/db";
+
+const versions = await listVersions();
+---
+
+<AdminLayout title="CV admin">
+  <main class="admin-shell">
+    <div class="admin-topbar">
+      <div>
+        <h1>CV versions</h1>
+        <p class="admin-muted">Edit the canonical CV or create a tailored copy for a job offer.</p>
+      </div>
+      <div class="admin-actions">
+        <a class="admin-button" href="/admin/new">New version</a>
+        <form method="post" action="/api/admin/logout">
+          <button class="admin-button admin-button--secondary" type="submit">Sign out</button>
+        </form>
+      </div>
+    </div>
+
+    <section class="admin-card">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Label</th>
+            <th>Public URL</th>
+            <th>Updated</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            versions.map((version) => (
+              <tr>
+                <td>
+                  <strong>{version.label}</strong>
+                  {version.isCanonical && <div class="admin-muted">Canonical</div>}
+                </td>
+                <td>
+                  <a href={publicCvPath(version)}>{publicCvPath(version)}</a>
+                </td>
+                <td>{new Date(version.updatedAt).toLocaleString("en-GB")}</td>
+                <td class="admin-row-actions">
+                  <a class="admin-button admin-button--secondary" href={`/admin/versions/${version.id}`}>
+                    Edit
+                  </a>
+                  <a class="admin-button admin-button--secondary" href={publicCvPath(version)}>
+                    Preview
+                  </a>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </section>
+  </main>
+</AdminLayout>

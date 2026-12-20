@@ -2,9 +2,20 @@
 interface Props {
   title: string;
   description?: string;
+  canonicalUrl?: string;
+  imageUrl?: string;
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
-const { title, description = title } = Astro.props;
+const {
+  title,
+  description = title,
+  canonicalUrl,
+  imageUrl,
+  noindex = false,
+  jsonLd,
+} = Astro.props;
 ---
 
 <!doctype html>
@@ -23,9 +34,17 @@ const { title, description = title } = Astro.props;
     <meta name="theme-color" content="#101727" />
     <meta name="color-scheme" content="light" />
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+    {imageUrl && <meta property="og:image" content={imageUrl} />}
+    <meta name="twitter:card" content={imageUrl ? "summary_large_image" : "summary"} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {imageUrl && <meta name="twitter:image" content={imageUrl} />}
     <link rel="manifest" href="/manifest.json" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -47,6 +66,11 @@ const { title, description = title } = Astro.props;
       />
     </noscript>
     <title>{title}</title>
+    {
+      jsonLd && (
+        <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+      )
+    }
   </head>
   <body>
     <slot />

@@ -2,28 +2,28 @@
   "name": "cv",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "dependencies": {
-    "@types/lodash": "^4.17.28",
-    "lodash": "^4.18.1",
+    "@anthropic-ai/sdk": "^1.23.0",
+    "@astrojs/node": "^11.2.1",
+    "astro": "^7.4.14",
+    "image-size": "^2.4.0",
     "marked": "^18.4.0",
-    "moment": "^2.31.0"
+    "pdf-lib": "^1.17.1",
+    "pg": "^8.23.1",
+    "puppeteer-core": "^26.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "astro": "^7.4.14",
-    "pdf-lib": "^1.17.1",
-    "puppeteer-core": "^26.0.0",
+    "@types/pg": "^8.23.1",
     "typescript": "^7.0.2"
   },
   "scripts": {
     "dev": "astro dev --port 3000",
     "start": "astro dev --port 3000",
-    "build:site": "astro build",
-    "build:all": "node ./scripts/build-all.mjs",
-    "generate": "node ./scripts/generate-all.mjs",
-    "generate:rtf": "node ./scripts/generate-rtf.mjs",
-    "generate:pdf": "node ./scripts/generate-pdf.mjs",
-    "build": "npm run build:all",
-    "preview": "astro preview"
+    "build": "astro build",
+    "preview": "astro preview",
+    "serve": "node --env-file=.env ./dist/server/entry.mjs"
   }
 }
