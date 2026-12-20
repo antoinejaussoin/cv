@@ -3,7 +3,10 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 import { listVersions } from "../../lib/db";
 
 const versions = await listVersions();
+const requestedSourceId = Astro.url.searchParams.get("from");
 const canonical = versions.find((version) => version.isCanonical);
+const selectedSource =
+  versions.find((version) => version.id === requestedSourceId) ?? canonical;
 ---
 
 <AdminLayout title="New CV version">
@@ -12,8 +15,12 @@ const canonical = versions.find((version) => version.isCanonical);
       <div>
         <h1>New tailored version</h1>
         <p class="admin-muted">
-          Create a tailored version from an existing CV. Only fields you later change are stored;
-          everything else stays linked to the canonical CV.
+          {
+            selectedSource
+              ? `Copying from ${selectedSource.label}. `
+              : ""
+          }
+          Only fields you later change are stored; everything else stays linked to the canonical CV.
         </p>
       </div>
       <a class="admin-button admin-button--secondary" href="/admin">Back</a>
@@ -25,7 +32,7 @@ const canonical = versions.find((version) => version.isCanonical);
         <select name="sourceId">
           {
             versions.map((version) => (
-              <option value={version.id} selected={version.id === canonical?.id}>
+              <option value={version.id} selected={version.id === selectedSource?.id}>
                 {version.label}
               </option>
             ))

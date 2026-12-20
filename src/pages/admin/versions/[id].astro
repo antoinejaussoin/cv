@@ -1,12 +1,13 @@
 ---
 import AdminLayout from "../../../layouts/AdminLayout.astro";
 import { publicCvPath } from "../../../lib/cv";
-import { getVersionById } from "../../../lib/db";
+import { getCanonicalVersion, getVersionById } from "../../../lib/db";
 
 const version = await getVersionById(Astro.params.id ?? "");
 if (!version) {
   return new Response("Not found", { status: 404 });
 }
+const canonical = version.isCanonical ? null : await getCanonicalVersion();
 ---
 
 <AdminLayout title={`Edit ${version.label}`}>
@@ -54,6 +55,15 @@ if (!version) {
       </aside>
     </div>
     <script type="application/json" id="cv-editor-data" set:html={JSON.stringify(version.data)} />
+    {
+      canonical && (
+        <script
+          type="application/json"
+          id="cv-canonical-data"
+          set:html={JSON.stringify(canonical.data)}
+        />
+      )
+    }
   </main>
 
   <div class="admin-savebar" id="admin-savebar">

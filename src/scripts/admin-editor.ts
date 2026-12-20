@@ -15,6 +15,7 @@ type EditorState = {
   label: string;
   slug: string;
   cv: Cv;
+  canonicalCv: Cv | null;
   baseline: {
     label: string;
     slug: string;
@@ -55,6 +56,62 @@ function currentChanges(state: EditorState): CvChange[] {
   );
 }
 
+function canonicalChanges(state: EditorState): CvChange[] {
+  if (!state.canonicalCv) {
+    return [];
+  }
+
+  return diffCv(
+    { data: state.canonicalCv },
+    { data: state.cv },
+  );
+}
+
+function pathParts(path: string): string[] {
+  return path.replace(/\[(\d+)\]/g, ".$1").split(".").filter(Boolean);
+}
+
+function getValueAtPath(root: unknown, path: string): unknown {
+  let current = root;
+  for (const part of pathParts(path)) {
+    if (current === null || current === undefined) {
+      return undefined;
+    }
+    current = (current as Record<string, unknown>)[part];
+  }
+  return current;
+}
+
+function setValueAtPath(root: unknown, path: string, value: unknown): void {
+  const parts = pathParts(path);
+  let current = root as Record<string, unknown>;
+  for (const part of parts.slice(0, -1)) {
+    current = current[part] as Record<string, unknown>;
+  }
+  current[parts.at(-1) as string] = value;
+}
+
+function revertPath(state: EditorState, path: string): void {
+  if (!state.canonicalCv) {
+    return;
+  }
+
+  const canonicalValue = getValueAtPath(state.canonicalCv, path);
+  if (canonicalValue === undefined) {
+    const parts = pathParts(path);
+    const index = Number(parts.at(-1));
+    const parentPath = path.replace(/\[\d+\]$/, "");
+    const parent = getValueAtPath(state.cv, parentPath);
+    if (Array.isArray(parent) && Number.isInteger(index)) {
+      parent.splice(index, 1);
+    }
+  } else {
+    setValueAtPath(state.cv, path, cloneJson(canonicalValue));
+  }
+
+  render(state);
+}
+
 function badge(kind: ChangeKind): HTMLSpanElement {
   return el("span", { class: `admin-badge admin-badge--${kind}` }, [kind]);
 }
@@ -80,7 +137,26 @@ function field(
     },
     ["AI"],
   );
-  header.append(title, aiButton);
+  const actions = el("div", { class: "admin-field__actions" });
+  actions.append(aiButton);
+  if (currentState && !currentState.isCanonical && path !== "label" && path !== "slug") {
+    const revert = el(
+      "button",
+      {
+        class: "admin-ai-button admin-revert-button",
+        type: "button",
+        "aria-label": `Revert ${label} to canonical`,
+      },
+      ["Revert"],
+    );
+    revert.hidden = true;
+    revert.addEventListener("click", () => {
+      if (!currentState) return;
+      revertPath(currentState, path);
+    });
+    actions.append(revert);
+  }
+  header.append(title, actions);
 
   const input = multiline ? el("textarea") : el("input", { type: "text" });
   input.id = inputId;
@@ -251,30 +327,56 @@ function renderDiff(targetId: string, changes: CvChange[], emptyText: string): v
   }
 }
 
-function applyFieldMarks(changes: CvChange[]): void {
+function applyFieldMarks(changes: CvChange[], canonicalDiffs: CvChange[]): void {
   document.querySelectorAll<HTMLElement>("[data-path]").forEach((node) => {
     const path = node.dataset.path || "";
     const kind = changeKindForPath(changes, path);
-    node.classList.remove("admin-field--modified", "admin-item--modified", "admin-item--added");
+    const canonicalKind = changeKindForPath(canonicalDiffs, path);
+    node.classList.remove(
+      "admin-field--modified",
+      "admin-item--modified",
+      "admin-item--added",
+      "admin-field--canonical",
+      "admin-item--canonical",
+      "admin-section-row--canonical",
+    );
     node.querySelectorAll(".admin-badge").forEach((badgeNode) => badgeNode.remove());
 
-    if (!kind) return;
-
-    if (node.classList.contains("admin-item") || node.classList.contains("admin-section-row")) {
-      node.classList.add(kind === "added" ? "admin-item--added" : "admin-item--modified");
-    } else {
-      node.classList.add("admin-field--modified");
+    const label = node.querySelector(".admin-field__label, h3, strong, span");
+    if (kind) {
+      if (node.classList.contains("admin-item") || node.classList.contains("admin-section-row")) {
+        node.classList.add(kind === "added" ? "admin-item--added" : "admin-item--modified");
+      } else {
+        node.classList.add("admin-field--modified");
+      }
+      label?.append(badge(kind === "added" ? "added" : "modified"));
     }
 
-    const label = node.querySelector(".admin-field__label, h3, strong, span");
-    label?.append(badge(kind === "added" ? "added" : "modified"));
+    if (canonicalKind) {
+      if (node.classList.contains("admin-section-row")) {
+        node.classList.add("admin-section-row--canonical");
+      } else if (node.classList.contains("admin-item")) {
+        node.classList.add("admin-item--canonical");
+      } else {
+        node.classList.add("admin-field--canonical");
+      }
+      const canonicalBadge = el("span", { class: "admin-badge admin-badge--canonical" }, [
+        "custom",
+      ]);
+      label?.append(canonicalBadge);
+    }
+
+    const revertButton = node.querySelector<HTMLButtonElement>(".admin-revert-button");
+    if (revertButton) {
+      revertButton.hidden = !canonicalKind;
+    }
   });
 }
 
 function refreshChangeUi(): void {
   if (!currentState) return;
   const changes = currentChanges(currentState);
-  applyFieldMarks(changes);
+  applyFieldMarks(changes, canonicalChanges(currentState));
   renderDiff("live-diff", changes, "No unsaved changes.");
 
   const summary = document.getElementById("savebar-summary");
@@ -325,7 +427,24 @@ function render(state: EditorState): void {
   if (portrait) {
     identity.append(el("img", { class: "admin-preview", src: portrait.src, alt: "Portrait" }));
   }
-  const portraitField = el("label", { class: "admin-field", "data-path": "portrait" });
+  const portraitField = el("div", { class: "admin-field", "data-path": "portrait" });
+  const portraitHeader = el("div", { class: "admin-field__header" });
+  portraitHeader.append(el("span", { class: "admin-field__label" }, ["Portrait"]));
+  if (!state.isCanonical) {
+    const revertPortrait = el(
+      "button",
+      {
+        class: "admin-ai-button admin-revert-button",
+        type: "button",
+        "aria-label": "Revert Portrait to canonical",
+      },
+      ["Revert"],
+    );
+    revertPortrait.hidden = true;
+    revertPortrait.addEventListener("click", () => revertPath(state, "portrait"));
+    portraitHeader.append(revertPortrait);
+  }
+  portraitField.append(portraitHeader);
   const portraitInput = el("input", { type: "file", accept: "image/*" });
   portraitInput.addEventListener("change", async () => {
     const file = portraitInput.files?.[0];
@@ -337,7 +456,7 @@ function render(state: EditorState): void {
       setStatus(error instanceof Error ? error.message : "Upload failed", true);
     }
   });
-  portraitField.append(el("span", {}, ["Portrait"]), portraitInput);
+  portraitField.append(portraitInput);
   identity.append(portraitField);
   stack.append(identity);
 
@@ -361,6 +480,20 @@ function render(state: EditorState): void {
     const down = el("button", { class: "admin-button admin-button--secondary", type: "button" }, ["Down"]);
     up.addEventListener("click", () => { moveItem(cv.sections, index, -1); render(state); });
     down.addEventListener("click", () => { moveItem(cv.sections, index, 1); render(state); });
+    if (!state.isCanonical) {
+      const revert = el(
+        "button",
+        {
+          class: "admin-ai-button admin-revert-button",
+          type: "button",
+          "aria-label": `Revert ${section.id} section to canonical`,
+        },
+        ["Revert"],
+      );
+      revert.hidden = true;
+      revert.addEventListener("click", () => revertPath(state, `sections[${index}]`));
+      actions.append(revert);
+    }
     actions.append(up, down);
     row.append(toggle, actions);
     sectionsCard.append(row);
@@ -446,7 +579,24 @@ function render(state: EditorState): void {
     if (item.pictures[0]) {
       card.append(el("img", { class: "admin-preview", src: item.pictures[0].src, alt: item.name }));
     }
-    const fileField = el("label", { class: "admin-field", "data-path": `projects[${index}].pictures` });
+    const fileField = el("div", { class: "admin-field", "data-path": `projects[${index}].pictures` });
+    const pictureHeader = el("div", { class: "admin-field__header" });
+    pictureHeader.append(el("span", { class: "admin-field__label" }, ["Picture"]));
+    if (!state.isCanonical) {
+      const revertPicture = el(
+        "button",
+        {
+          class: "admin-ai-button admin-revert-button",
+          type: "button",
+          "aria-label": "Revert Picture to canonical",
+        },
+        ["Revert"],
+      );
+      revertPicture.hidden = true;
+      revertPicture.addEventListener("click", () => revertPath(state, `projects[${index}].pictures`));
+      pictureHeader.append(revertPicture);
+    }
+    fileField.append(pictureHeader);
     const fileInput = el("input", { type: "file", accept: "image/*" });
     fileInput.addEventListener("change", async () => {
       const file = fileInput.files?.[0];
@@ -458,7 +608,7 @@ function render(state: EditorState): void {
         setStatus(error instanceof Error ? error.message : "Upload failed", true);
       }
     });
-    fileField.append(el("span", {}, ["Picture"]), fileInput);
+    fileField.append(fileInput);
     card.append(fileField);
     card.append(itemActions(cv.projects, index, state));
     return card;
@@ -515,8 +665,35 @@ function itemActions<T>(items: T[], index: number, state: EditorState): HTMLDivE
   up.addEventListener("click", () => { moveItem(items, index, -1); render(state); });
   down.addEventListener("click", () => { moveItem(items, index, 1); render(state); });
   remove.addEventListener("click", () => { items.splice(index, 1); render(state); });
+  if (!state.isCanonical) {
+    const revert = el(
+      "button",
+      {
+        class: "admin-ai-button admin-revert-button",
+        type: "button",
+      },
+      ["Revert"],
+    );
+    revert.hidden = true;
+    revert.addEventListener("click", () => {
+      const item = (items as unknown[])[index];
+      const path = findItemPath(state, items, index);
+      if (path) revertPath(state, path);
+      void item;
+    });
+    actions.append(revert);
+  }
   actions.append(up, down, remove);
   return actions;
+}
+
+function findItemPath(state: EditorState, items: unknown, index: number): string | null {
+  if (items === state.cv.socials) return `socials[${index}]`;
+  if (items === state.cv.work) return `work[${index}]`;
+  if (items === state.cv.education) return `education[${index}]`;
+  if (items === state.cv.skills) return `skills[${index}]`;
+  if (items === state.cv.projects) return `projects[${index}]`;
+  return null;
 }
 
 function listSection<T>(
@@ -725,12 +902,16 @@ export function mountEditor(): void {
   if (!root || !dataNode?.textContent) return;
 
   const cv = JSON.parse(dataNode.textContent) as Cv;
+  const canonicalNode = document.getElementById("cv-canonical-data");
   const state: EditorState = {
     versionId: root.dataset.versionId || "",
     isCanonical: root.dataset.canonical === "true",
     label: root.dataset.label || "",
     slug: root.dataset.slug || "",
     cv,
+    canonicalCv: canonicalNode?.textContent
+      ? (JSON.parse(canonicalNode.textContent) as Cv)
+      : null,
     baseline: {
       label: root.dataset.label || "",
       slug: root.dataset.slug || "",

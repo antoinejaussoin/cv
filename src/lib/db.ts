@@ -272,13 +272,21 @@ export async function getVersionBySlug(slug: string): Promise<CvVersion | null> 
 export async function createVersion(input: {
   slug: string;
   label: string;
-  data: Cv;
+  sourceId: string;
 }): Promise<CvVersion> {
   await ensureDatabase();
+  const source = await getPool().query<{
+    is_canonical: boolean;
+    data: unknown;
+  }>("SELECT is_canonical, data FROM cv_versions WHERE id = $1", [input.sourceId]);
+
+  if (!source.rows[0]) {
+    throw new Error("Source version not found.");
+  }
+
   const id = crypto.randomUUID();
   const canonical = await readCanonicalData();
-  const resolved = parseCv(input.data);
-  const patch = computePatch(canonical, resolved);
+  const patch = source.rows[0].is_canonical ? {} : source.rows[0].data;
   const result = await getPool().query(
     `INSERT INTO cv_versions (id, slug, is_canonical, label, data)
      VALUES ($1, $2, FALSE, $3, $4::jsonb)

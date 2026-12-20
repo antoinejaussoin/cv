@@ -47,6 +47,9 @@ const versions = await listVersions();
                   <a class="admin-button admin-button--secondary" href={`/admin/versions/${version.id}`}>
                     Edit
                   </a>
+                  <a class="admin-button admin-button--secondary" href={`/admin/new?from=${version.id}`}>
+                    Copy
+                  </a>
                   <a class="admin-button admin-button--secondary" href={publicCvPath(version)}>
                     Preview
                   </a>

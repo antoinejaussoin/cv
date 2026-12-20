@@ -74,6 +74,25 @@
   box-shadow: 0 0 0 3px rgba(255, 122, 69, 0.12);
 }
 
+.admin-field--canonical input,
+.admin-field--canonical textarea,
+.admin-item--canonical,
+.admin-section-row--canonical {
+  border-color: rgba(47, 98, 180, 0.7);
+  box-shadow: 0 0 0 3px rgba(47, 98, 180, 0.12);
+}
+
+.admin-field__actions {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.admin-badge--canonical {
+  background: rgba(47, 98, 180, 0.14);
+  color: #1d4f91;
+}
+
 .admin-item--added {
   border-color: rgba(36, 140, 96, 0.7);
   box-shadow: 0 0 0 3px rgba(36, 140, 96, 0.12);

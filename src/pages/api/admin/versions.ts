@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { createVersion, getVersionById } from "../../../lib/db";
+import { createVersion } from "../../../lib/db";
 import { generateDownloads } from "../../../lib/generate";
 import { validateSlug } from "../../../lib/slug";
 
@@ -17,16 +17,11 @@ export const POST: APIRoute = async ({ request }) => {
     return new Response(slugError, { status: 400 });
   }
 
-  const source = await getVersionById(sourceId);
-  if (!source) {
-    return new Response("Source version not found", { status: 404 });
-  }
-
   try {
     const version = await createVersion({
       slug: slug.trim().toLowerCase(),
       label,
-      data: source.data,
+      sourceId,
     });
     await generateDownloads(version);
     return new Response(null, {
