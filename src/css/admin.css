@@ -292,6 +292,17 @@
   margin: 0;
 }
 
+.admin-modal__prompt-actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.admin-modal__footer {
+  justify-content: flex-end;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--color-line);
+}
+
 .admin-field input,
 .admin-field textarea,
 .admin-field select {

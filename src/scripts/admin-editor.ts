@@ -211,7 +211,8 @@ function openFieldAiModal(options: {
   promptInput.placeholder = "Make this shorter and more specific...";
 
   const status = el("p", { class: "admin-modal__status admin-muted" });
-  const actions = el("div", { class: "admin-actions" });
+  const promptActions = el("div", { class: "admin-modal__prompt-actions" });
+  const actions = el("div", { class: "admin-actions admin-modal__footer" });
   const send = el("button", { class: "admin-button", type: "button" }, ["Send"]);
   const save = el("button", { class: "admin-button", type: "button" }, ["Save"]);
   const cancel = el("button", { class: "admin-button admin-button--secondary", type: "button" }, ["Cancel"]);
@@ -268,8 +269,9 @@ function openFieldAiModal(options: {
     if (event.key === "Escape") close();
   });
 
-  actions.append(send, save, cancel);
-  dialog.append(title, currentLabel, promptLabel, status, actions);
+  promptActions.append(send);
+  actions.append(cancel, save);
+  dialog.append(title, currentLabel, promptLabel, promptActions, status, actions);
   currentLabel.append(currentInput);
   promptLabel.append(promptInput);
   overlay.append(dialog);
