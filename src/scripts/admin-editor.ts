@@ -1,4 +1,13 @@
-import type { Cv, CvSection, Education, Job, Project, Skill, SocialLink } from "../types";
+import { changeKindForPath, cloneJson, diffCv } from "../lib/diff";
+import type {
+  ChangeKind,
+  Cv,
+  CvChange,
+  Education,
+  Job,
+  Project,
+  Skill,
+} from "../types";
 
 type EditorState = {
   versionId: string;
@@ -6,7 +15,22 @@ type EditorState = {
   label: string;
   slug: string;
   cv: Cv;
+  baseline: {
+    label: string;
+    slug: string;
+    cv: Cv;
+  };
 };
+
+type RevisionSummary = {
+  id: string;
+  label: string;
+  slug: string | null;
+  note: string;
+  createdAt: string;
+};
+
+let currentState: EditorState | null = null;
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -24,19 +48,33 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+function currentChanges(state: EditorState): CvChange[] {
+  return diffCv(
+    { label: state.baseline.label, slug: state.baseline.slug, data: state.baseline.cv },
+    { label: state.label, slug: state.slug, data: state.cv },
+  );
+}
+
+function badge(kind: ChangeKind): HTMLSpanElement {
+  return el("span", { class: `admin-badge admin-badge--${kind}` }, [kind]);
+}
+
 function field(
   label: string,
   value: string,
+  path: string,
   onInput: (value: string) => void,
   multiline = false,
 ): HTMLLabelElement {
-  const wrap = el("label", { class: "admin-field" });
-  wrap.append(el("span", {}, [label]));
-  const input = multiline
-    ? el("textarea")
-    : el("input", { type: "text" });
+  const wrap = el("label", { class: "admin-field", "data-path": path });
+  const title = el("span", {}, [label]);
+  wrap.append(title);
+  const input = multiline ? el("textarea") : el("input", { type: "text" });
   input.value = value;
-  input.addEventListener("input", () => onInput(input.value));
+  input.addEventListener("input", () => {
+    onInput(input.value);
+    refreshChangeUi();
+  });
   wrap.append(input);
   return wrap;
 }
@@ -66,7 +104,70 @@ async function uploadImage(file: File): Promise<{ src: string; width: number; he
   return payload;
 }
 
+function renderDiff(targetId: string, changes: CvChange[], emptyText: string): void {
+  const target = document.getElementById(targetId);
+  if (!target) return;
+  target.replaceChildren();
+
+  if (changes.length === 0) {
+    target.append(el("p", { class: "admin-muted" }, [emptyText]));
+    return;
+  }
+
+  for (const change of changes) {
+    const item = el("article", { class: "admin-diff-item" });
+    const heading = el("strong", {}, [change.label]);
+    heading.append(badge(change.kind));
+    item.append(heading);
+    if (change.before) {
+      item.append(el("pre", { class: "admin-diff-before" }, [change.before]));
+    }
+    if (change.after) {
+      item.append(el("pre", { class: "admin-diff-after" }, [change.after]));
+    }
+    target.append(item);
+  }
+}
+
+function applyFieldMarks(changes: CvChange[]): void {
+  document.querySelectorAll<HTMLElement>("[data-path]").forEach((node) => {
+    const path = node.dataset.path || "";
+    const kind = changeKindForPath(changes, path);
+    node.classList.remove("admin-field--modified", "admin-item--modified", "admin-item--added");
+    node.querySelectorAll(".admin-badge").forEach((badgeNode) => badgeNode.remove());
+
+    if (!kind) return;
+
+    if (node.classList.contains("admin-item") || node.classList.contains("admin-section-row")) {
+      node.classList.add(kind === "added" ? "admin-item--added" : "admin-item--modified");
+    } else {
+      node.classList.add("admin-field--modified");
+    }
+
+    const label = node.matches("label")
+      ? node.querySelector("span")
+      : node.querySelector("h3, strong, span");
+    label?.append(badge(kind === "added" ? "added" : "modified"));
+  });
+}
+
+function refreshChangeUi(): void {
+  if (!currentState) return;
+  const changes = currentChanges(currentState);
+  applyFieldMarks(changes);
+  renderDiff("live-diff", changes, "No unsaved changes.");
+
+  const summary = document.getElementById("savebar-summary");
+  if (summary) {
+    summary.textContent =
+      changes.length === 0
+        ? "No unsaved changes"
+        : `${changes.length} unsaved change${changes.length === 1 ? "" : "s"}`;
+  }
+}
+
 function render(state: EditorState): void {
+  currentState = state;
   const root = document.getElementById("cv-editor");
   if (!root) return;
   root.replaceChildren();
@@ -76,9 +177,9 @@ function render(state: EditorState): void {
 
   const meta = el("section", { class: "admin-card admin-stack" });
   meta.append(el("h2", {}, ["Version"]));
-  meta.append(field("Label", state.label, (value) => { state.label = value; }));
+  meta.append(field("Label", state.label, "label", (value) => { state.label = value; }));
   if (!state.isCanonical) {
-    meta.append(field("URL slug", state.slug, (value) => { state.slug = value; }));
+    meta.append(field("URL slug", state.slug, "slug", (value) => { state.slug = value; }));
   }
   stack.append(meta);
 
@@ -86,24 +187,25 @@ function render(state: EditorState): void {
   identity.append(el("h2", {}, ["Identity"]));
   const identityGrid = el("div", { class: "admin-grid admin-grid--2" });
   identityGrid.append(
-    field("Name", cv.name, (value) => { cv.name = value; }),
-    field("Title", cv.title, (value) => { cv.title = value; }),
-    field("Subtitle", cv.subtitle, (value) => { cv.subtitle = value; }),
-    field("Bio", cv.bio, (value) => { cv.bio = value; }),
-    field("Email", cv.email, (value) => { cv.email = value; }),
-    field("Phone", cv.phone, (value) => { cv.phone = value; }),
-    field("Website", cv.website, (value) => { cv.website = value; }),
-    field("Address line 1", cv.address1, (value) => { cv.address1 = value; }),
-    field("Address line 2", cv.address2, (value) => { cv.address2 = value; }),
-    field("PDF summary", cv.pdfSummary, (value) => { cv.pdfSummary = value; }, true),
+    field("Name", cv.name, "name", (value) => { cv.name = value; }),
+    field("Title", cv.title, "title", (value) => { cv.title = value; }),
+    field("Subtitle", cv.subtitle, "subtitle", (value) => { cv.subtitle = value; }),
+    field("Bio", cv.bio, "bio", (value) => { cv.bio = value; }),
+    field("Email", cv.email, "email", (value) => { cv.email = value; }),
+    field("Phone", cv.phone, "phone", (value) => { cv.phone = value; }),
+    field("Website", cv.website, "website", (value) => { cv.website = value; }),
+    field("Address line 1", cv.address1, "address1", (value) => { cv.address1 = value; }),
+    field("Address line 2", cv.address2, "address2", (value) => { cv.address2 = value; }),
+    field("PDF summary", cv.pdfSummary, "pdfSummary", (value) => { cv.pdfSummary = value; }, true),
   );
   identity.append(identityGrid);
-  identity.append(field("Profile", cv.profile, (value) => { cv.profile = value; }, true));
+  identity.append(field("Profile", cv.profile, "profile", (value) => { cv.profile = value; }, true));
 
   const portrait = cv.portrait[0];
   if (portrait) {
     identity.append(el("img", { class: "admin-preview", src: portrait.src, alt: "Portrait" }));
   }
+  const portraitField = el("label", { class: "admin-field", "data-path": "portrait" });
   const portraitInput = el("input", { type: "file", accept: "image/*" });
   portraitInput.addEventListener("change", async () => {
     const file = portraitInput.files?.[0];
@@ -115,18 +217,23 @@ function render(state: EditorState): void {
       setStatus(error instanceof Error ? error.message : "Upload failed", true);
     }
   });
-  identity.append(el("label", { class: "admin-field" }, ["Portrait", portraitInput]));
+  portraitField.append(el("span", {}, ["Portrait"]), portraitInput);
+  identity.append(portraitField);
   stack.append(identity);
 
   const sectionsCard = el("section", { class: "admin-card" });
   sectionsCard.append(el("h2", {}, ["Sections"]));
   cv.sections.forEach((section, index) => {
-    const row = el("div", { class: "admin-section-row" });
+    const row = el("div", {
+      class: "admin-section-row",
+      "data-path": `sections[${index}]`,
+    });
     const toggle = el("label");
     const checkbox = el("input", { type: "checkbox" });
     checkbox.checked = section.visible;
     checkbox.addEventListener("change", () => {
       section.visible = checkbox.checked;
+      refreshChangeUi();
     });
     toggle.append(checkbox, ` ${section.id}`);
     const actions = el("div", { class: "admin-row-actions" });
@@ -140,80 +247,86 @@ function render(state: EditorState): void {
   });
   stack.append(sectionsCard);
 
-  stack.append(listSection("Social links", cv.socials, () => ({ label: "", href: "", detail: "" }), (item, index) => {
-    const card = el("div", { class: "admin-item" });
+  stack.append(listSection("Social links", "socials", cv.socials, () => ({ label: "", href: "", detail: "" }), (item, index) => {
+    const card = el("div", { class: "admin-item", "data-path": `socials[${index}]` });
+    card.append(el("h3", {}, [`Social link ${index + 1}`]));
     card.append(
-      field("Label", item.label, (value) => { item.label = value; }),
-      field("URL", item.href, (value) => { item.href = value; }),
-      field("Detail", item.detail, (value) => { item.detail = value; }),
+      field("Label", item.label, `socials[${index}].label`, (value) => { item.label = value; }),
+      field("URL", item.href, `socials[${index}].href`, (value) => { item.href = value; }),
+      field("Detail", item.detail, `socials[${index}].detail`, (value) => { item.detail = value; }),
     );
     card.append(itemActions(cv.socials, index, state));
     return card;
   }, state));
 
-  stack.append(listSection("Work", cv.work, emptyJob, (item, index) => {
-    const card = el("div", { class: "admin-item" });
+  stack.append(listSection("Work", "work", cv.work, emptyJob, (item, index) => {
+    const card = el("div", { class: "admin-item", "data-path": `work[${index}]` });
+    card.append(el("h3", {}, [item.title || `Role ${index + 1}`]));
     const grid = el("div", { class: "admin-grid admin-grid--2" });
     grid.append(
-      field("Title", item.title, (value) => { item.title = value; }),
-      field("Company", item.company, (value) => { item.company = value; }),
-      field("Location", item.location, (value) => { item.location = value; }),
-      field("Type", item.type, (value) => { item.type = value; }),
-      field("From", item.dates.from, (value) => { item.dates.from = value; }),
-      field("To", item.dates.to ?? "", (value) => { item.dates.to = value || undefined; }),
-      field("Website", item.website, (value) => { item.website = value; }),
-      field("Technologies", item.techs.join(", "), (value) => {
+      field("Title", item.title, `work[${index}].title`, (value) => { item.title = value; }),
+      field("Company", item.company, `work[${index}].company`, (value) => { item.company = value; }),
+      field("Location", item.location, `work[${index}].location`, (value) => { item.location = value; }),
+      field("Type", item.type, `work[${index}].type`, (value) => { item.type = value; }),
+      field("From", item.dates.from, `work[${index}].dates.from`, (value) => { item.dates.from = value; }),
+      field("To", item.dates.to ?? "", `work[${index}].dates.to`, (value) => { item.dates.to = value || undefined; }),
+      field("Website", item.website, `work[${index}].website`, (value) => { item.website = value; }),
+      field("Technologies", item.techs.join(", "), `work[${index}].techs`, (value) => {
         item.techs = value.split(",").map((part) => part.trim()).filter(Boolean);
       }),
     );
     card.append(grid);
-    card.append(field("Short description", item.shortDescription, (value) => { item.shortDescription = value; }, true));
-    card.append(field("Description", item.description, (value) => { item.description = value; }, true));
+    card.append(field("Short description", item.shortDescription, `work[${index}].shortDescription`, (value) => { item.shortDescription = value; }, true));
+    card.append(field("Description", item.description, `work[${index}].description`, (value) => { item.description = value; }, true));
     card.append(itemActions(cv.work, index, state));
     return card;
   }, state));
 
-  stack.append(listSection("Education", cv.education, emptyEducation, (item, index) => {
-    const card = el("div", { class: "admin-item" });
+  stack.append(listSection("Education", "education", cv.education, emptyEducation, (item, index) => {
+    const card = el("div", { class: "admin-item", "data-path": `education[${index}]` });
+    card.append(el("h3", {}, [item.school || `Education ${index + 1}`]));
     card.append(
-      field("School", item.school, (value) => { item.school = value; }),
-      field("Diploma", item.diploma, (value) => { item.diploma = value; }),
-      field("Location", item.location, (value) => { item.location = value; }),
-      field("Date", item.date, (value) => { item.date = value; }),
-      field("Short description", item.shortDescription, (value) => { item.shortDescription = value; }, true),
-      field("Description", item.description, (value) => { item.description = value; }, true),
+      field("School", item.school, `education[${index}].school`, (value) => { item.school = value; }),
+      field("Diploma", item.diploma, `education[${index}].diploma`, (value) => { item.diploma = value; }),
+      field("Location", item.location, `education[${index}].location`, (value) => { item.location = value; }),
+      field("Date", item.date, `education[${index}].date`, (value) => { item.date = value; }),
+      field("Short description", item.shortDescription, `education[${index}].shortDescription`, (value) => { item.shortDescription = value; }, true),
+      field("Description", item.description, `education[${index}].description`, (value) => { item.description = value; }, true),
     );
     card.append(itemActions(cv.education, index, state));
     return card;
   }, state));
 
-  stack.append(listSection("Skills", cv.skills, emptySkill, (item, index) => {
-    const card = el("div", { class: "admin-item" });
+  stack.append(listSection("Skills", "skills", cv.skills, emptySkill, (item, index) => {
+    const card = el("div", { class: "admin-item", "data-path": `skills[${index}]` });
+    card.append(el("h3", {}, [item.name || `Skill ${index + 1}`]));
     card.append(
-      field("Name", item.name, (value) => { item.name = value; }),
-      field("Level", item.level, (value) => { item.level = value; }),
-      field("Start year", String(item.startYear), (value) => { item.startYear = Number(value) || 0; }),
-      field("Related", item.related.join(", "), (value) => {
+      field("Name", item.name, `skills[${index}].name`, (value) => { item.name = value; }),
+      field("Level", item.level, `skills[${index}].level`, (value) => { item.level = value; }),
+      field("Start year", String(item.startYear), `skills[${index}].startYear`, (value) => { item.startYear = Number(value) || 0; }),
+      field("Related", item.related.join(", "), `skills[${index}].related`, (value) => {
         item.related = value.split(",").map((part) => part.trim()).filter(Boolean);
       }),
-      field("Short description", item.shortDescription, (value) => { item.shortDescription = value; }, true),
-      field("Description", item.description, (value) => { item.description = value; }, true),
+      field("Short description", item.shortDescription, `skills[${index}].shortDescription`, (value) => { item.shortDescription = value; }, true),
+      field("Description", item.description, `skills[${index}].description`, (value) => { item.description = value; }, true),
     );
     card.append(itemActions(cv.skills, index, state));
     return card;
   }, state));
 
-  stack.append(listSection("Projects", cv.projects, emptyProject, (item, index) => {
-    const card = el("div", { class: "admin-item" });
+  stack.append(listSection("Projects", "projects", cv.projects, emptyProject, (item, index) => {
+    const card = el("div", { class: "admin-item", "data-path": `projects[${index}]` });
+    card.append(el("h3", {}, [item.name || `Project ${index + 1}`]));
     card.append(
-      field("Name", item.name, (value) => { item.name = value; }),
-      field("Website", item.website, (value) => { item.website = value; }),
-      field("Short description", item.shortDescription, (value) => { item.shortDescription = value; }, true),
-      field("Description", item.description, (value) => { item.description = value; }, true),
+      field("Name", item.name, `projects[${index}].name`, (value) => { item.name = value; }),
+      field("Website", item.website, `projects[${index}].website`, (value) => { item.website = value; }),
+      field("Short description", item.shortDescription, `projects[${index}].shortDescription`, (value) => { item.shortDescription = value; }, true),
+      field("Description", item.description, `projects[${index}].description`, (value) => { item.description = value; }, true),
     );
     if (item.pictures[0]) {
       card.append(el("img", { class: "admin-preview", src: item.pictures[0].src, alt: item.name }));
     }
+    const fileField = el("label", { class: "admin-field", "data-path": `projects[${index}].pictures` });
     const fileInput = el("input", { type: "file", accept: "image/*" });
     fileInput.addEventListener("change", async () => {
       const file = fileInput.files?.[0];
@@ -225,7 +338,8 @@ function render(state: EditorState): void {
         setStatus(error instanceof Error ? error.message : "Upload failed", true);
       }
     });
-    card.append(el("label", { class: "admin-field" }, ["Picture", fileInput]));
+    fileField.append(el("span", {}, ["Picture"]), fileInput);
+    card.append(fileField);
     card.append(itemActions(cv.projects, index, state));
     return card;
   }, state));
@@ -254,29 +368,6 @@ function render(state: EditorState): void {
   ai.append(prompt, ask);
   stack.append(ai);
 
-  const saveBar = el("div", { class: "admin-actions" });
-  const save = el("button", { class: "admin-button", type: "button" }, ["Save changes"]);
-  save.addEventListener("click", async () => {
-    setStatus("Saving and regenerating PDF/RTF files...");
-    const response = await fetch(`/api/admin/versions/${state.versionId}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        label: state.label,
-        slug: state.isCanonical ? null : state.slug,
-        data: state.cv,
-      }),
-    });
-    const payload = await response.json();
-    if (!response.ok) {
-      setStatus(payload.error || "Save failed", true);
-      return;
-    }
-    const warningText = payload.warnings?.length ? ` ${payload.warnings.join(" ")}` : "";
-    setStatus(`Saved.${warningText}`);
-  });
-  saveBar.append(save);
-
   if (!state.isCanonical) {
     const remove = el("button", { class: "admin-button admin-button--danger", type: "button" }, ["Delete version"]);
     remove.addEventListener("click", async () => {
@@ -289,11 +380,11 @@ function render(state: EditorState): void {
       }
       window.location.href = "/admin";
     });
-    saveBar.append(remove);
+    stack.append(remove);
   }
 
-  stack.append(saveBar);
   root.append(stack);
+  refreshChangeUi();
 }
 
 function itemActions<T>(items: T[], index: number, state: EditorState): HTMLDivElement {
@@ -310,12 +401,13 @@ function itemActions<T>(items: T[], index: number, state: EditorState): HTMLDivE
 
 function listSection<T>(
   title: string,
+  path: string,
   items: T[],
   createItem: () => T,
   renderItem: (item: T, index: number) => HTMLElement,
   state: EditorState,
 ): HTMLElement {
-  const card = el("section", { class: "admin-card admin-stack" });
+  const card = el("section", { class: "admin-card admin-stack", "data-path": path });
   card.append(el("h2", {}, [title]));
   items.forEach((item, index) => card.append(renderItem(item, index)));
   const add = el("button", { class: "admin-button admin-button--secondary", type: "button" }, [`Add ${title.toLowerCase()}`]);
@@ -373,21 +465,171 @@ function emptyProject(): Project {
   };
 }
 
+async function loadHistory(state: EditorState): Promise<void> {
+  const list = document.getElementById("revision-list");
+  if (!list) return;
+  const response = await fetch(`/api/admin/versions/${state.versionId}/revisions`);
+  const payload = await response.json();
+  list.replaceChildren();
+
+  if (!response.ok) {
+    list.append(el("p", { class: "admin-muted" }, [payload.error || "Could not load history."]));
+    return;
+  }
+
+  const revisions = payload.revisions as RevisionSummary[];
+  if (revisions.length === 0) {
+    list.append(el("p", { class: "admin-muted" }, ["No saved revisions yet."]));
+    return;
+  }
+
+  for (const revision of revisions) {
+    const item = el("article", { class: "admin-history-item" });
+    item.append(
+      el("strong", {}, [revision.note]),
+      el("span", { class: "admin-muted" }, [
+        new Date(revision.createdAt).toLocaleString("en-GB"),
+      ]),
+    );
+    const actions = el("div", { class: "admin-row-actions" });
+    const view = el("button", { class: "admin-button admin-button--secondary", type: "button" }, ["Show diff"]);
+    const rollback = el("button", { class: "admin-button admin-button--secondary", type: "button" }, ["Rollback"]);
+    view.addEventListener("click", async () => {
+      const detailResponse = await fetch(
+        `/api/admin/versions/${state.versionId}/revisions/${revision.id}`,
+      );
+      const detail = await detailResponse.json();
+      if (!detailResponse.ok) {
+        setStatus(detail.error || "Could not load revision diff", true);
+        return;
+      }
+      renderDiff(
+        "revision-diff",
+        detail.changes as CvChange[],
+        "This revision matches the current saved CV.",
+      );
+    });
+    rollback.addEventListener("click", async () => {
+      if (!confirm("Rollback to this revision? This creates a new saved revision.")) return;
+      setStatus("Rolling back and regenerating PDF/RTF files...");
+      const rollbackResponse = await fetch(
+        `/api/admin/versions/${state.versionId}/revisions/${revision.id}/rollback`,
+        { method: "POST" },
+      );
+      const rollbackPayload = await rollbackResponse.json();
+      if (!rollbackResponse.ok) {
+        setStatus(rollbackPayload.error || "Rollback failed", true);
+        return;
+      }
+      window.location.reload();
+    });
+    actions.append(view, rollback);
+    item.append(actions);
+    list.append(item);
+  }
+}
+
+let isSaving = false;
+
+function setSavingState(saving: boolean): void {
+  isSaving = saving;
+  const saveButton = document.getElementById("save-button") as HTMLButtonElement | null;
+  const discardButton = document.getElementById("discard-button") as HTMLButtonElement | null;
+  const spinner = saveButton?.querySelector<HTMLElement>(".admin-spinner");
+  const label = saveButton?.querySelector<HTMLElement>(".admin-save-label");
+  const summary = document.getElementById("savebar-summary");
+
+  if (saveButton) {
+    saveButton.disabled = saving;
+    saveButton.classList.toggle("admin-button--saving", saving);
+    saveButton.setAttribute("aria-busy", saving ? "true" : "false");
+  }
+  if (discardButton) {
+    discardButton.disabled = saving;
+  }
+  if (spinner) {
+    spinner.hidden = !saving;
+  }
+  if (label) {
+    label.textContent = saving ? "Saving..." : "Save changes";
+  }
+  if (saving && summary) {
+    summary.textContent = "Saving and regenerating PDF/RTF files...";
+  }
+}
+
+async function saveState(state: EditorState): Promise<void> {
+  if (isSaving) {
+    return;
+  }
+
+  setSavingState(true);
+  setStatus("Saving and regenerating PDF/RTF files...");
+
+  try {
+    const response = await fetch(`/api/admin/versions/${state.versionId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        label: state.label,
+        slug: state.isCanonical ? null : state.slug,
+        data: state.cv,
+      }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      setStatus(payload.error || "Save failed", true);
+      return;
+    }
+
+    state.baseline = {
+      label: state.label,
+      slug: state.slug,
+      cv: cloneJson(state.cv),
+    };
+    refreshChangeUi();
+    await loadHistory(state);
+    const warningText = payload.warnings?.length ? ` ${payload.warnings.join(" ")}` : "";
+    setStatus(`Saved.${warningText}`);
+  } catch (error) {
+    setStatus(error instanceof Error ? error.message : "Save failed", true);
+  } finally {
+    setSavingState(false);
+    refreshChangeUi();
+  }
+}
+
 export function mountEditor(): void {
   const root = document.getElementById("cv-editor");
   const dataNode = document.getElementById("cv-editor-data");
   if (!root || !dataNode?.textContent) return;
 
+  const cv = JSON.parse(dataNode.textContent) as Cv;
   const state: EditorState = {
     versionId: root.dataset.versionId || "",
     isCanonical: root.dataset.canonical === "true",
     label: root.dataset.label || "",
     slug: root.dataset.slug || "",
-    cv: JSON.parse(dataNode.textContent) as Cv,
+    cv,
+    baseline: {
+      label: root.dataset.label || "",
+      slug: root.dataset.slug || "",
+      cv: cloneJson(cv),
+    },
   };
 
-  render(state);
-}
+  document.getElementById("save-button")?.addEventListener("click", () => {
+    void saveState(state);
+  });
+  document.getElementById("discard-button")?.addEventListener("click", () => {
+    if (!confirm("Discard unsaved changes?")) return;
+    state.label = state.baseline.label;
+    state.slug = state.baseline.slug;
+    state.cv = cloneJson(state.baseline.cv);
+    render(state);
+    setStatus("Unsaved changes discarded.");
+  });
 
-void 0 as unknown as SocialLink;
-void 0 as unknown as CvSection;
+  render(state);
+  void loadHistory(state);
+}

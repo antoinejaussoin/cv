@@ -10,7 +10,7 @@ if (!version) {
 ---
 
 <AdminLayout title={`Edit ${version.label}`}>
-  <main class="admin-shell">
+  <main class="admin-shell admin-shell--editor">
     <div class="admin-topbar">
       <div>
         <h1>{version.label}</h1>
@@ -25,16 +25,42 @@ if (!version) {
     </div>
 
     <div id="editor-status"></div>
-    <div
-      id="cv-editor"
-      data-version-id={version.id}
-      data-canonical={version.isCanonical ? "true" : "false"}
-      data-label={version.label}
-      data-slug={version.slug ?? ""}
-    >
+    <div class="admin-editor-layout">
+      <div
+        id="cv-editor"
+        data-version-id={version.id}
+        data-canonical={version.isCanonical ? "true" : "false"}
+        data-label={version.label}
+        data-slug={version.slug ?? ""}
+      >
+      </div>
+      <aside class="admin-side">
+        <section class="admin-card admin-stack">
+          <h2>Unsaved changes</h2>
+          <div id="live-diff" class="admin-diff"></div>
+        </section>
+        <section class="admin-card admin-stack">
+          <h2>History</h2>
+          <div id="revision-list" class="admin-history"></div>
+          <div id="revision-diff" class="admin-diff"></div>
+        </section>
+      </aside>
     </div>
     <script type="application/json" id="cv-editor-data" set:html={JSON.stringify(version.data)} />
   </main>
+
+  <div class="admin-savebar" id="admin-savebar">
+    <p id="savebar-summary" class="admin-muted">No unsaved changes</p>
+    <div class="admin-actions">
+      <button class="admin-button admin-button--secondary" type="button" id="discard-button">
+        Discard
+      </button>
+      <button class="admin-button" type="button" id="save-button">
+        <span class="admin-spinner" aria-hidden="true" hidden></span>
+        <span class="admin-save-label">Save changes</span>
+      </button>
+    </div>
+  </div>
 </AdminLayout>
 
 <script>

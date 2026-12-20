@@ -99,6 +99,26 @@ export interface CvVersion {
   updatedAt: string;
 }
 
+export interface CvRevision {
+  id: string;
+  versionId: string;
+  label: string;
+  slug: string | null;
+  data: Cv;
+  note: string;
+  createdAt: string;
+}
+
+export type ChangeKind = "modified" | "added" | "removed";
+
+export interface CvChange {
+  path: string;
+  label: string;
+  kind: ChangeKind;
+  before?: string;
+  after?: string;
+}
+
 export const DEFAULT_SECTIONS: CvSection[] = [
   { id: "profile", visible: true },
   { id: "work", visible: true },
