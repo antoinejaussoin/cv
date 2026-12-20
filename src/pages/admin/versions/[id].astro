@@ -17,6 +17,13 @@ if (!version) {
         <p class="admin-muted">
           Public URL: <a href={publicCvPath(version)}>{publicCvPath(version)}</a>
         </p>
+        {
+          !version.isCanonical && (
+            <p class="admin-muted">
+              Unchanged fields stay linked to the canonical CV.
+            </p>
+          )
+        }
       </div>
       <div class="admin-actions">
         <a class="admin-button admin-button--secondary" href="/admin">All versions</a>

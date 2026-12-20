@@ -1,5 +1,10 @@
 import type { APIRoute } from "astro";
-import { deleteVersion, getVersionById, updateVersion } from "../../../../lib/db";
+import {
+  deleteVersion,
+  getVersionById,
+  listCustomVersions,
+  updateVersion,
+} from "../../../../lib/db";
 import { generateDownloads } from "../../../../lib/generate";
 import { prerenderCanonical } from "../../../../lib/prerender";
 import { validateSlug } from "../../../../lib/slug";
@@ -37,6 +42,10 @@ export const PUT: APIRoute = async ({ params, request }) => {
     const generated = await generateDownloads(version);
     if (version.isCanonical) {
       await prerenderCanonical();
+      const customVersions = await listCustomVersions();
+      for (const customVersion of customVersions) {
+        await generateDownloads(customVersion);
+      }
     }
     return Response.json({ version, warnings: generated.warnings });
   } catch (error) {
