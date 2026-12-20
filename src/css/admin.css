@@ -149,6 +149,10 @@
   .admin-side {
     position: sticky;
     top: 1rem;
+    max-height: calc(100vh - 6.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 0.25rem;
   }
 }
 
