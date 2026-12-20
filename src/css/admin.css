@@ -1,3 +1,29 @@
+.admin-page {
+  background: var(--color-canvas);
+}
+
+.admin-page::before {
+  background:
+    radial-gradient(
+      circle at 15% 18%,
+      rgba(121, 227, 200, 0.16),
+      transparent 22%
+    ),
+    radial-gradient(
+      circle at 82% 12%,
+      rgba(255, 122, 69, 0.14),
+      transparent 20%
+    ),
+    var(--color-canvas);
+}
+
+.admin-page::after {
+  opacity: 0.18;
+  background-image:
+    linear-gradient(rgba(26, 34, 53, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(26, 34, 53, 0.05) 1px, transparent 1px);
+}
+
 .admin-shell {
   width: min(72rem, calc(100% - 2rem));
   margin: 0 auto;
@@ -270,13 +296,19 @@
 }
 
 .admin-alert {
+  margin-bottom: 1rem;
   padding: 0.8rem 1rem;
   border-radius: 0.8rem;
-  background: rgba(255, 122, 69, 0.12);
+  border: 1px solid rgba(154, 67, 24, 0.22);
+  background: #fff4ea;
+  color: var(--color-ink-strong);
+  font-weight: 600;
 }
 
 .admin-alert--error {
-  background: rgba(159, 45, 45, 0.12);
+  border-color: rgba(159, 45, 45, 0.28);
+  background: #fdecec;
+  color: #7a1f1f;
 }
 
 .admin-item {
