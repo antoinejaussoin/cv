@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { createVersion } from "../../../lib/db";
+import { getServerOrigin } from "../../../lib/env";
 import { generateDownloads } from "../../../lib/generate";
 import { validateSlug } from "../../../lib/slug";
 
@@ -23,7 +24,7 @@ export const POST: APIRoute = async ({ request }) => {
       label,
       sourceId,
     });
-    await generateDownloads(version);
+    await generateDownloads(version, getServerOrigin(request));
     return new Response(null, {
       status: 303,
       headers: { Location: `/admin/versions/${version.id}` },

@@ -119,6 +119,45 @@ export function diffCv(
   return changes;
 }
 
+export function diffStyle(
+  before: { label?: string; siteCss: string; pdfCss: string },
+  after: { label?: string; siteCss: string; pdfCss: string },
+): CvChange[] {
+  const changes: CvChange[] = [];
+  walk(
+    {
+      label: before.label ?? "",
+      siteCss: before.siteCss,
+      pdfCss: before.pdfCss,
+    },
+    {
+      label: after.label ?? "",
+      siteCss: after.siteCss,
+      pdfCss: after.pdfCss,
+    },
+    "",
+    changes,
+  );
+  return changes.map((change) => {
+    if (change.path !== "siteCss" && change.path !== "pdfCss") {
+      return change;
+    }
+    return {
+      ...change,
+      before: summarizeCss(change.before),
+      after: summarizeCss(change.after),
+    };
+  });
+}
+
+function summarizeCss(value: string | undefined): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  const lines = value.split("\n").length;
+  return `${lines} line${lines === 1 ? "" : "s"} of CSS`;
+}
+
 export function changeKindForPath(
   changes: CvChange[],
   path: string,

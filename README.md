@@ -5,6 +5,7 @@ This repository serves Antoine's CV from a Node app with Postgres. The live site
 - `/` is the canonical CV
 - `/admin` is the password-protected editor
 - `/{slug}` is a tailored version created in admin
+- Styles are edited separately from CV content. Each CV version chooses which style it uses.
 
 Claire's previous CV data is kept in [`backup/claire.ts`](backup/claire.ts).
 

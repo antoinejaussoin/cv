@@ -31,7 +31,7 @@
 }
 
 .admin-shell--editor {
-  width: min(92rem, calc(100% - 2rem));
+  width: min(110rem, calc(100% - 2rem));
   padding-bottom: 7rem;
 }
 
@@ -40,10 +40,45 @@
   gap: 1rem;
 }
 
+.admin-editor-main,
 .admin-side {
   display: grid;
   gap: 1rem;
   align-content: start;
+}
+
+.admin-preview-pane {
+  display: grid;
+  gap: 0.8rem;
+  min-height: 32rem;
+}
+
+.admin-preview-toolbar,
+.admin-preview-surfaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.admin-preview-toolbar {
+  justify-content: space-between;
+}
+
+.admin-preview-frame {
+  width: 100%;
+  min-height: 70vh;
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.admin-css-editor {
+  min-height: 28rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  white-space: pre;
 }
 
 .admin-savebar {
@@ -161,17 +196,18 @@
 
 @media (min-width: 1100px) {
   .admin-editor-layout {
-    grid-template-columns: minmax(0, 1.6fr) minmax(18rem, 0.8fr);
+    grid-template-columns: minmax(22rem, 0.95fr) minmax(24rem, 1.05fr);
     align-items: start;
   }
 
-  .admin-side {
+  .admin-preview-pane {
     position: sticky;
     top: 1rem;
     max-height: calc(100vh - 6.5rem);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-right: 0.25rem;
+  }
+
+  .admin-preview-frame {
+    min-height: calc(100vh - 14rem);
   }
 }
 

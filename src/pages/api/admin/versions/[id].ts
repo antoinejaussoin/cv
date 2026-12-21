@@ -5,6 +5,7 @@ import {
   listCustomVersions,
   updateVersion,
 } from "../../../../lib/db";
+import { getServerOrigin } from "../../../../lib/env";
 import { generateDownloads } from "../../../../lib/generate";
 import { prerenderCanonical } from "../../../../lib/prerender";
 import { validateSlug } from "../../../../lib/slug";
@@ -38,13 +39,15 @@ export const PUT: APIRoute = async ({ params, request }) => {
       slug,
       label: String(body.label ?? current.label),
       data: parsed.data,
+      styleId: typeof body.styleId === "string" ? body.styleId : current.styleId,
     });
-    const generated = await generateDownloads(version);
+    const origin = getServerOrigin(request);
+    const generated = await generateDownloads(version, origin);
     if (version.isCanonical) {
-      await prerenderCanonical();
+      await prerenderCanonical(origin);
       const customVersions = await listCustomVersions();
       for (const customVersion of customVersions) {
-        await generateDownloads(customVersion);
+        await generateDownloads(customVersion, origin);
       }
     }
     return Response.json({ version, warnings: generated.warnings });

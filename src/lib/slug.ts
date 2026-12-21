@@ -18,6 +18,7 @@ export const RESERVED_SLUGS = new Set([
   "images",
   "_astro",
   "render",
+  "styles",
 ]);
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

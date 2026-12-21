@@ -21,8 +21,10 @@ export async function writeCanonicalCache(html: string): Promise<void> {
   await writeFile(canonicalCachePath, html, "utf8");
 }
 
-export async function prerenderCanonical(): Promise<void> {
-  const response = await fetch(`${getServerOrigin()}/`, {
+export async function prerenderCanonical(
+  origin = getServerOrigin(),
+): Promise<void> {
+  const response = await fetch(`${origin}/`, {
     headers: {
       [PRERENDER_HEADER]: prerenderToken(),
     },

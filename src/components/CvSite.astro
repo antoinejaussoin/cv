@@ -1,10 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import "../css/app.css";
-import "../css/print.css";
 import { downloadFileName, downloadPath, isDefaultSectionLayout } from "../lib/cv";
+import { getStyleForVersion } from "../lib/db";
 import { canonicalSeo } from "../lib/seo";
-import type { CvVersion, SectionId } from "../types";
+import type { CvStyle, CvVersion, SectionId } from "../types";
 import Work from "./Work.astro";
 import Profile from "./Profile.astro";
 import Education from "./Education.astro";
@@ -14,9 +13,12 @@ import Project from "./Project.astro";
 
 interface Props {
   version: CvVersion;
+  style?: CvStyle;
+  previewKey?: string;
 }
 
-const { version } = Astro.props;
+const { version, style: styleProp, previewKey = "" } = Astro.props;
+const style = styleProp ?? (await getStyleForVersion(version));
 const cv = version.data;
 const seo = canonicalSeo(cv, version);
 const sortedWork = [...cv.work].sort((left, right) =>
@@ -68,6 +70,8 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
   imageUrl={seo.imageUrl}
   noindex={seo.noindex}
   jsonLd={seo.jsonLd}
+  css={style.siteCss}
+  previewKey={previewKey}
 >
   <div class="page-shell">
     <div class="page-glow page-glow--left"></div>

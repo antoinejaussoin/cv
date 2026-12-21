@@ -4,10 +4,11 @@ import {
   getVersionById,
   updateVersion,
 } from "../../../../../../../lib/db";
+import { getServerOrigin } from "../../../../../../../lib/env";
 import { generateDownloads } from "../../../../../../../lib/generate";
 import { prerenderCanonical } from "../../../../../../../lib/prerender";
 
-export const POST: APIRoute = async ({ params }) => {
+export const POST: APIRoute = async ({ params, request }) => {
   const version = await getVersionById(params.id ?? "");
   if (!version) {
     return Response.json({ error: "Version not found" }, { status: 404 });
@@ -25,9 +26,10 @@ export const POST: APIRoute = async ({ params }) => {
       data: revision.data,
       note: `Rolled back to ${new Date(revision.createdAt).toLocaleString("en-GB")}`,
     });
-    const generated = await generateDownloads(restored);
+    const origin = getServerOrigin(request);
+    const generated = await generateDownloads(restored, origin);
     if (restored.isCanonical) {
-      await prerenderCanonical();
+      await prerenderCanonical(origin);
     }
     return Response.json({ version: restored, warnings: generated.warnings });
   } catch (error) {

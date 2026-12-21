@@ -52,6 +52,59 @@ Preserve markdown in profile and description fields.`,
   return parseCv(result.data);
 }
 
+export async function editStyleWithClaude(
+  style: { siteCss: string; pdfCss: string },
+  prompt: string,
+): Promise<{ siteCss: string; pdfCss: string }> {
+  const apiKey = getAnthropicApiKey();
+  if (!apiKey) {
+    throw new Error("ANTHROPIC_API_KEY is not set.");
+  }
+
+  const client = new Anthropic({ apiKey });
+  const stream = client.messages.stream({
+    model: getClaudeModel(),
+    max_tokens: 32000,
+    system: `You edit CV stylesheets. Return only valid JSON with exactly two string fields: siteCss and pdfCss.
+siteCss styles the public website. pdfCss styles both the short and long PDF layouts.
+Keep the existing CSS structure unless the user asks for a redesign. You may change colours, fonts, spacing, layout, and any other CSS.
+Do not wrap the JSON in markdown. Do not add commentary.`,
+    messages: [
+      {
+        role: "user",
+        content: `Current siteCss:\n${style.siteCss}\n\nCurrent pdfCss:\n${style.pdfCss}\n\nUser request:\n${prompt}`,
+      },
+    ],
+  });
+  const response = await stream.finalMessage();
+
+  const text = response.content
+    .filter((block) => block.type === "text")
+    .map((block) => block.text)
+    .join("\n");
+
+  let parsed: unknown;
+  try {
+    parsed = extractJson(text);
+  } catch {
+    throw new Error("Claude did not return valid JSON.");
+  }
+
+  if (
+    !parsed ||
+    typeof parsed !== "object" ||
+    typeof (parsed as { siteCss?: unknown }).siteCss !== "string" ||
+    typeof (parsed as { pdfCss?: unknown }).pdfCss !== "string"
+  ) {
+    throw new Error("Claude returned style data that failed validation.");
+  }
+
+  return {
+    siteCss: (parsed as { siteCss: string }).siteCss,
+    pdfCss: (parsed as { pdfCss: string }).pdfCss,
+  };
+}
+
 export async function editFieldWithClaude(
   text: string,
   prompt: string,

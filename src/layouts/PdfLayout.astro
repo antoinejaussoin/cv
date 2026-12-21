@@ -1,10 +1,14 @@
 ---
+import { sanitizeCss } from "../lib/css";
+
 interface Props {
   title: string;
   description?: string;
+  css?: string;
+  previewKey?: string;
 }
 
-const { title, description = title } = Astro.props;
+const { title, description = title, css = "", previewKey = "" } = Astro.props;
 ---
 
 <!doctype html>
@@ -19,6 +23,22 @@ const { title, description = title } = Astro.props;
     <meta name="robots" content="noindex, nofollow" />
     <meta name="color-scheme" content="light" />
     <title>{title}</title>
+    {css && <style is:inline set:html={sanitizeCss(css)} />}
+    {
+      previewKey && (
+        <script
+          is:inline
+          set:html={`(() => {
+            const key = ${JSON.stringify(previewKey)};
+            if (!key || window.top !== window || !("BroadcastChannel" in window)) return;
+            const channel = new BroadcastChannel("cv-preview");
+            channel.addEventListener("message", (event) => {
+              if (event.data && event.data.key === key) window.location.reload();
+            });
+          })();`}
+        />
+      )
+    }
   </head>
   <body>
     <slot />

@@ -2,6 +2,7 @@ import { defineMiddleware } from "astro:middleware";
 import { isAdminRequest } from "./lib/auth";
 import { ensureAppReady } from "./lib/boot";
 import { ensureDatabase } from "./lib/db";
+import { isPreviewRequest } from "./lib/preview";
 import {
   PRERENDER_HEADER,
   prerenderToken,
@@ -13,7 +14,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
     const isLoginPage = pathname === "/admin/login" || pathname === "/api/admin/login";
-    if (!isLoginPage && !isAdminRequest(context.request)) {
+    const isInternalPreview =
+      pathname.startsWith("/admin/preview") && isPreviewRequest(context.request);
+    if (!isLoginPage && !isInternalPreview && !isAdminRequest(context.request)) {
       if (pathname.startsWith("/api/")) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           status: 401,

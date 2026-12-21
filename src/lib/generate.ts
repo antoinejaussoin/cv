@@ -12,6 +12,7 @@ export interface GenerateResult {
 
 export async function generateDownloads(
   version: CvVersion,
+  origin = getServerOrigin(),
 ): Promise<GenerateResult> {
   const outputDirectory = generatedVersionDirectory(version);
   await mkdir(outputDirectory, { recursive: true });
@@ -27,7 +28,7 @@ export async function generateDownloads(
 
   const pdfs = await buildPdfs(
     version.data,
-    getServerOrigin(),
+    origin,
     version.isCanonical ? null : version.slug,
   );
 

@@ -95,8 +95,29 @@ export interface CvVersion {
   isCanonical: boolean;
   label: string;
   data: Cv;
+  styleId: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CvStyle {
+  id: string;
+  label: string;
+  isDefault: boolean;
+  siteCss: string;
+  pdfCss: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CvStyleRevision {
+  id: string;
+  styleId: string;
+  label: string;
+  siteCss: string;
+  pdfCss: string;
+  note: string;
+  createdAt: string;
 }
 
 export interface CvRevision {

@@ -1,9 +1,11 @@
 ---
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { publicCvPath } from "../../lib/cv";
-import { listVersions } from "../../lib/db";
+import { listStyles, listVersions } from "../../lib/db";
 
 const versions = await listVersions();
+const styles = await listStyles();
+const stylesById = new Map(styles.map((style) => [style.id, style]));
 ---
 
 <AdminLayout title="CV admin">
@@ -11,10 +13,11 @@ const versions = await listVersions();
     <div class="admin-topbar">
       <div>
         <h1>CV versions</h1>
-        <p class="admin-muted">Edit the canonical CV or create a tailored copy for a job offer.</p>
+        <p class="admin-muted">Edit CV content separately from named styles.</p>
       </div>
       <div class="admin-actions">
         <a class="admin-button" href="/admin/new">New version</a>
+        <a class="admin-button admin-button--secondary" href="/admin/styles/new">New style</a>
         <form method="post" action="/api/admin/logout">
           <button class="admin-button admin-button--secondary" type="submit">Sign out</button>
         </form>
@@ -26,6 +29,7 @@ const versions = await listVersions();
         <thead>
           <tr>
             <th>Label</th>
+            <th>Style</th>
             <th>Public URL</th>
             <th>Updated</th>
             <th></th>
@@ -39,6 +43,7 @@ const versions = await listVersions();
                   <strong>{version.label}</strong>
                   {version.isCanonical && <div class="admin-muted">Canonical</div>}
                 </td>
+                <td>{stylesById.get(version.styleId)?.label ?? "Unknown"}</td>
                 <td>
                   <a href={publicCvPath(version)}>{publicCvPath(version)}</a>
                 </td>
@@ -52,6 +57,45 @@ const versions = await listVersions();
                   </a>
                   <a class="admin-button admin-button--secondary" href={publicCvPath(version)}>
                     Preview
+                  </a>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section class="admin-card" style="margin-top: 1.5rem;">
+      <div class="admin-topbar">
+        <div>
+          <h2>Styles</h2>
+          <p class="admin-muted">Each style has website CSS and PDF CSS.</p>
+        </div>
+      </div>
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Label</th>
+            <th>Updated</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            styles.map((style) => (
+              <tr>
+                <td>
+                  <strong>{style.label}</strong>
+                  {style.isDefault && <div class="admin-muted">Default</div>}
+                </td>
+                <td>{new Date(style.updatedAt).toLocaleString("en-GB")}</td>
+                <td class="admin-row-actions">
+                  <a class="admin-button admin-button--secondary" href={`/admin/styles/${style.id}`}>
+                    Edit
+                  </a>
+                  <a class="admin-button admin-button--secondary" href={`/admin/styles/new?from=${style.id}`}>
+                    Copy
                   </a>
                 </td>
               </tr>

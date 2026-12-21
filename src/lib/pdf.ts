@@ -162,7 +162,14 @@ async function renderPdf(
   extraStyle?: string,
 ): Promise<Uint8Array> {
   await page.goto(url, { waitUntil: "networkidle0" });
-  await page.waitForSelector(waitSelector);
+  try {
+    await page.waitForSelector(waitSelector);
+  } catch {
+    const title = await page.title();
+    throw new Error(
+      `PDF page did not render ${waitSelector} at ${page.url()} (${title || "no title"}).`,
+    );
+  }
   await page.evaluate(async () => {
     if ("fonts" in document) {
       await document.fonts.ready;
@@ -181,6 +188,11 @@ export async function buildPdfs(
   cv: Cv,
   origin: string,
   slug?: string | null,
+  options?: {
+    shortUrl?: string;
+    longUrl?: string;
+    headers?: Record<string, string>;
+  },
 ): Promise<{
   short: { fileName: string; bytes: Buffer; pageCount: number };
   long: { fileName: string; bytes: Buffer; pageCount: number };
@@ -198,19 +210,22 @@ export async function buildPdfs(
 
   try {
     const page = await browser.newPage();
+    if (options?.headers) {
+      await page.setExtraHTTPHeaders(options.headers);
+    }
     await page.emulateMediaType("print");
 
     const slugQuery = slug ? `?slug=${encodeURIComponent(slug)}` : "";
     const shortBytes = await renderPdf(
       page,
-      `${origin}/cv-pdf${slugQuery}`,
+      options?.shortUrl ?? `${origin}/cv-pdf${slugQuery}`,
       ".pdf-page",
     );
     const shortDoc = await PDFDocument.load(shortBytes);
 
     let longBytes: Buffer | Uint8Array = await renderPdf(
       page,
-      `${origin}/cv-pdf-long${slugQuery}`,
+      options?.longUrl ?? `${origin}/cv-pdf-long${slugQuery}`,
       ".pdf-document--long",
       longPageStyle,
     );

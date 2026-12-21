@@ -3,22 +3,30 @@ import type {
   ChangeKind,
   Cv,
   CvChange,
+  CvStyle,
   Education,
   Job,
   Project,
   Skill,
 } from "../types";
+import {
+  mountPreviewPane,
+  type PreviewSurface,
+} from "./admin-preview";
 
 type EditorState = {
   versionId: string;
   isCanonical: boolean;
   label: string;
   slug: string;
+  styleId: string;
+  styles: CvStyle[];
   cv: Cv;
   canonicalCv: Cv | null;
   baseline: {
     label: string;
     slug: string;
+    styleId: string;
     cv: Cv;
   };
 };
@@ -32,6 +40,21 @@ type RevisionSummary = {
 };
 
 let currentState: EditorState | null = null;
+let previewSurface: PreviewSurface = "site";
+let previewPane: ReturnType<typeof mountPreviewPane> | null = null;
+
+function selectedStyle(state: EditorState): CvStyle | undefined {
+  return state.styles.find((style) => style.id === state.styleId) ?? state.styles[0];
+}
+
+function previewPayload(state: EditorState) {
+  const style = selectedStyle(state);
+  return {
+    cv: state.cv,
+    siteCss: style?.siteCss ?? "",
+    pdfCss: style?.pdfCss ?? "",
+  };
+}
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -50,10 +73,22 @@ function el<K extends keyof HTMLElementTagNameMap>(
 }
 
 function currentChanges(state: EditorState): CvChange[] {
-  return diffCv(
+  const changes = diffCv(
     { label: state.baseline.label, slug: state.baseline.slug, data: state.baseline.cv },
     { label: state.label, slug: state.slug, data: state.cv },
   );
+  if (state.styleId !== state.baseline.styleId) {
+    const before = state.styles.find((style) => style.id === state.baseline.styleId);
+    const after = state.styles.find((style) => style.id === state.styleId);
+    changes.unshift({
+      path: "styleId",
+      label: "Style",
+      kind: "modified",
+      before: before?.label ?? state.baseline.styleId,
+      after: after?.label ?? state.styleId,
+    });
+  }
+  return changes;
 }
 
 function canonicalChanges(state: EditorState): CvChange[] {
@@ -388,6 +423,8 @@ function refreshChangeUi(): void {
         ? "No unsaved changes"
         : `${changes.length} unsaved change${changes.length === 1 ? "" : "s"}`;
   }
+
+  previewPane?.schedule();
 }
 
 function render(state: EditorState): void {
@@ -405,6 +442,27 @@ function render(state: EditorState): void {
   if (!state.isCanonical) {
     meta.append(field("URL slug", state.slug, "slug", (value) => { state.slug = value; }));
   }
+  const styleField = el("label", { class: "admin-field", "data-path": "styleId" });
+  styleField.append(el("span", { class: "admin-field__label" }, ["Style"]));
+  const styleSelect = el("select");
+  for (const style of state.styles) {
+    const option = el("option", { value: style.id }, [
+      style.isDefault ? `${style.label} (default)` : style.label,
+    ]);
+    option.selected = style.id === state.styleId;
+    styleSelect.append(option);
+  }
+  styleSelect.addEventListener("change", () => {
+    state.styleId = styleSelect.value;
+    refreshChangeUi();
+  });
+  styleField.append(styleSelect);
+  meta.append(styleField);
+  meta.append(
+    el("p", { class: "admin-muted" }, [
+      "The selected style is saved with this CV. Edit CSS in the style editor.",
+    ]),
+  );
   stack.append(meta);
 
   const identity = el("section", { class: "admin-card admin-stack" });
@@ -873,6 +931,7 @@ async function saveState(state: EditorState): Promise<void> {
         label: state.label,
         slug: state.isCanonical ? null : state.slug,
         data: state.cv,
+        styleId: state.styleId,
       }),
     });
     const payload = await response.json();
@@ -884,6 +943,7 @@ async function saveState(state: EditorState): Promise<void> {
     state.baseline = {
       label: state.label,
       slug: state.slug,
+      styleId: state.styleId,
       cv: cloneJson(state.cv),
     };
     refreshChangeUi();
@@ -905,11 +965,17 @@ export function mountEditor(): void {
 
   const cv = JSON.parse(dataNode.textContent) as Cv;
   const canonicalNode = document.getElementById("cv-canonical-data");
+  const stylesNode = document.getElementById("cv-styles-data");
+  const styles = stylesNode?.textContent
+    ? (JSON.parse(stylesNode.textContent) as CvStyle[])
+    : [];
   const state: EditorState = {
     versionId: root.dataset.versionId || "",
     isCanonical: root.dataset.canonical === "true",
     label: root.dataset.label || "",
     slug: root.dataset.slug || "",
+    styleId: root.dataset.styleId || styles[0]?.id || "",
+    styles,
     cv,
     canonicalCv: canonicalNode?.textContent
       ? (JSON.parse(canonicalNode.textContent) as Cv)
@@ -917,9 +983,41 @@ export function mountEditor(): void {
     baseline: {
       label: root.dataset.label || "",
       slug: root.dataset.slug || "",
+      styleId: root.dataset.styleId || styles[0]?.id || "",
       cv: cloneJson(cv),
     },
   };
+
+  const iframe = document.getElementById("preview-frame") as HTMLIFrameElement | null;
+  if (iframe) {
+    previewPane = mountPreviewPane({
+      iframe,
+      getPayload: () => previewPayload(state),
+      getSurface: () => previewSurface,
+      setStatus,
+    });
+    document.querySelectorAll<HTMLButtonElement>("[data-preview-surface]").forEach((button) => {
+      button.addEventListener("click", () => {
+        previewSurface = (button.dataset.previewSurface as PreviewSurface) || "site";
+        previewPane?.refresh();
+      });
+    });
+    document.getElementById("preview-open-tab")?.addEventListener("click", () => {
+      previewPane?.openTab();
+    });
+    document.getElementById("preview-pdf-short")?.addEventListener("click", () => {
+      previewSurface = "pdf-file";
+      void previewPane?.generatePdf("short").catch((error) => {
+        setStatus(error instanceof Error ? error.message : "Could not generate PDF", true);
+      });
+    });
+    document.getElementById("preview-pdf-long")?.addEventListener("click", () => {
+      previewSurface = "pdf-file";
+      void previewPane?.generatePdf("long").catch((error) => {
+        setStatus(error instanceof Error ? error.message : "Could not generate PDF", true);
+      });
+    });
+  }
 
   document.getElementById("save-button")?.addEventListener("click", () => {
     void saveState(state);
@@ -928,11 +1026,13 @@ export function mountEditor(): void {
     if (!confirm("Discard unsaved changes?")) return;
     state.label = state.baseline.label;
     state.slug = state.baseline.slug;
+    state.styleId = state.baseline.styleId;
     state.cv = cloneJson(state.baseline.cv);
     render(state);
     setStatus("Unsaved changes discarded.");
   });
 
   render(state);
+  previewPane?.refresh();
   void loadHistory(state);
 }

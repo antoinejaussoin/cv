@@ -1,4 +1,6 @@
 ---
+import { sanitizeCss } from "../lib/css";
+
 interface Props {
   title: string;
   description?: string;
@@ -6,6 +8,8 @@ interface Props {
   imageUrl?: string;
   noindex?: boolean;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  css?: string;
+  previewKey?: string;
 }
 
 const {
@@ -15,6 +19,8 @@ const {
   imageUrl,
   noindex = false,
   jsonLd,
+  css = "",
+  previewKey = "",
 } = Astro.props;
 ---
 
@@ -69,6 +75,22 @@ const {
     {
       jsonLd && (
         <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+      )
+    }
+    {css && <style is:inline set:html={sanitizeCss(css)} />}
+    {
+      previewKey && (
+        <script
+          is:inline
+          set:html={`(() => {
+            const key = ${JSON.stringify(previewKey)};
+            if (!key || window.top !== window || !("BroadcastChannel" in window)) return;
+            const channel = new BroadcastChannel("cv-preview");
+            channel.addEventListener("message", (event) => {
+              if (event.data && event.data.key === key) window.location.reload();
+            });
+          })();`}
+        />
       )
     }
   </head>
