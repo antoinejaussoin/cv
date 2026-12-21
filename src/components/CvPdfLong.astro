@@ -8,9 +8,15 @@ interface Props {
   version: CvVersion;
   style?: CvStyle;
   previewKey?: string;
+  printPreview?: boolean;
 }
 
-const { version, style: styleProp, previewKey = "" } = Astro.props;
+const {
+  version,
+  style: styleProp,
+  previewKey = "",
+  printPreview = false,
+} = Astro.props;
 const style = styleProp ?? (await getStyleForVersion(version));
 const cv = version.data;
 const sortedWork = [...cv.work].sort((left, right) =>
@@ -115,6 +121,8 @@ const showEducation =
   description={`Printable long-form PDF CV for ${cv.name}`}
   css={style.pdfCss}
   previewKey={previewKey}
+  printPreview={printPreview}
+  longPrintPreview={printPreview}
 >
   <main class="pdf-document pdf-document--long">
     <div class="pdf-long-sheet">

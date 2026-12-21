@@ -7,9 +7,15 @@ interface Props {
   version: CvVersion;
   style?: CvStyle;
   previewKey?: string;
+  printPreview?: boolean;
 }
 
-const { version, style: styleProp, previewKey = "" } = Astro.props;
+const {
+  version,
+  style: styleProp,
+  previewKey = "",
+  printPreview = false,
+} = Astro.props;
 const style = styleProp ?? (await getStyleForVersion(version));
 const cv = version.data;
 const sortedWork = [...cv.work].sort((left, right) =>
@@ -94,6 +100,7 @@ const showEducation =
   description={`Printable PDF CV for ${cv.name}`}
   css={style.pdfCss}
   previewKey={previewKey}
+  printPreview={printPreview}
 >
   <main class="pdf-document">
     <section class="pdf-page" aria-label="PDF CV page 1">
