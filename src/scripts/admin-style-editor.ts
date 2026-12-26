@@ -1,5 +1,6 @@
 import { cloneJson, diffStyle } from "../lib/diff";
 import type { ChangeKind, Cv, CvChange } from "../types";
+import { readAdminJson } from "./admin-api";
 import {
   mountPreviewPane,
   type PreviewSurface,
@@ -207,8 +208,8 @@ function openFieldAiModal(options: {
           fieldLabel: options.label,
         }),
       });
-      const payload = await response.json();
-      if (!response.ok) {
+      const payload = await readAdminJson<{ text?: string; error?: string }>(response);
+      if (!response.ok || payload.error || !payload.text) {
         throw new Error(payload.error || "Claude request failed");
       }
       currentInput.value = payload.text;
@@ -333,24 +334,32 @@ function render(state: StyleEditorState): void {
   const ask = el("button", { class: "admin-button", type: "button" }, ["Update with Claude"]);
   ask.addEventListener("click", async () => {
     setStatus("Asking Claude to edit the CSS...");
-    const response = await fetch("/api/admin/ai-style", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        siteCss: state.siteCss,
-        pdfCss: state.pdfCss,
-        prompt: prompt.value,
-      }),
-    });
-    const payload = await response.json();
-    if (!response.ok) {
-      setStatus(payload.error || "Claude request failed", true);
-      return;
+    try {
+      const response = await fetch("/api/admin/ai-style", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          siteCss: state.siteCss,
+          pdfCss: state.pdfCss,
+          prompt: prompt.value,
+        }),
+      });
+      const payload = await readAdminJson<{
+        siteCss?: string;
+        pdfCss?: string;
+        error?: string;
+      }>(response);
+      if (!response.ok || payload.error || !payload.siteCss || !payload.pdfCss) {
+        setStatus(payload.error || "Claude request failed", true);
+        return;
+      }
+      state.siteCss = payload.siteCss;
+      state.pdfCss = payload.pdfCss;
+      render(state);
+      setStatus("Claude updated the style. Review the changes, then save.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Claude request failed", true);
     }
-    state.siteCss = payload.siteCss;
-    state.pdfCss = payload.pdfCss;
-    render(state);
-    setStatus("Claude updated the style. Review the changes, then save.");
   });
   ai.append(prompt, ask);
   stack.append(ai);

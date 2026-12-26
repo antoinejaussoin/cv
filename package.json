@@ -24,6 +24,6 @@
     "start": "astro dev --port 3000",
     "build": "astro build",
     "preview": "astro preview",
-    "serve": "node --env-file=.env ./dist/server/entry.mjs"
+    "serve": "node --env-file=.env ./scripts/serve.mjs"
   }
 }

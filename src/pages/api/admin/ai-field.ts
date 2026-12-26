@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { editFieldWithClaude } from "../../../lib/claude";
+import { longJsonResponse } from "../../../lib/long-json";
 
 export const POST: APIRoute = async ({ request }) => {
   const body = await request.json();
@@ -11,11 +12,7 @@ export const POST: APIRoute = async ({ request }) => {
     return Response.json({ error: "Enter a prompt." }, { status: 400 });
   }
 
-  try {
-    const revised = await editFieldWithClaude(text, prompt, fieldLabel);
-    return Response.json({ text: revised });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Claude request failed";
-    return Response.json({ error: message }, { status: 400 });
-  }
+  return longJsonResponse(async () => ({
+    text: await editFieldWithClaude(text, prompt, fieldLabel),
+  }));
 };

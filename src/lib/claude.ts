@@ -3,11 +3,39 @@ import type { Cv } from "../types";
 import { getAnthropicApiKey, getClaudeModel } from "./env";
 import { parseCv, safeParseCv } from "./validate";
 
+const CLAUDE_TIMEOUT_MS = 30 * 60 * 1000;
+
+function createClient(apiKey: string): Anthropic {
+  return new Anthropic({ apiKey, timeout: CLAUDE_TIMEOUT_MS });
+}
+
 function extractJson(text: string): unknown {
   const trimmed = text.trim();
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/);
   const candidate = fenced?.[1]?.trim() || trimmed;
   return JSON.parse(candidate);
+}
+
+function messageText(response: {
+  content: Array<{ type: string; text?: string }>;
+}): string {
+  return response.content
+    .filter((block) => block.type === "text")
+    .map((block) => block.text ?? "")
+    .join("\n");
+}
+
+function assertComplete(
+  response: { stop_reason: string | null },
+  label: string,
+): void {
+  if (response.stop_reason === "max_tokens") {
+    throw new Error(`Claude ran out of space while rewriting ${label}.`);
+  }
+}
+
+function fieldMaxTokens(text: string): number {
+  return Math.min(32_000, Math.max(4_000, Math.ceil(text.length / 2) + 1_000));
 }
 
 export async function editCvWithClaude(cv: Cv, prompt: string): Promise<Cv> {
@@ -16,8 +44,8 @@ export async function editCvWithClaude(cv: Cv, prompt: string): Promise<Cv> {
     throw new Error("ANTHROPIC_API_KEY is not set.");
   }
 
-  const client = new Anthropic({ apiKey });
-  const response = await client.messages.create({
+  const client = createClient(apiKey);
+  const stream = client.messages.stream({
     model: getClaudeModel(),
     max_tokens: 16000,
     system: `You edit a CV JSON document. Return only valid JSON for the full CV object, with no markdown and no commentary.
@@ -31,11 +59,10 @@ Preserve markdown in profile and description fields.`,
       },
     ],
   });
+  const response = await stream.finalMessage();
+  assertComplete(response, "the CV");
 
-  const text = response.content
-    .filter((block) => block.type === "text")
-    .map((block) => block.text)
-    .join("\n");
+  const text = messageText(response);
 
   let parsed: unknown;
   try {
@@ -61,7 +88,7 @@ export async function editStyleWithClaude(
     throw new Error("ANTHROPIC_API_KEY is not set.");
   }
 
-  const client = new Anthropic({ apiKey });
+  const client = createClient(apiKey);
   const stream = client.messages.stream({
     model: getClaudeModel(),
     max_tokens: 32000,
@@ -77,11 +104,9 @@ Do not wrap the JSON in markdown. Do not add commentary.`,
     ],
   });
   const response = await stream.finalMessage();
+  assertComplete(response, "the CSS");
 
-  const text = response.content
-    .filter((block) => block.type === "text")
-    .map((block) => block.text)
-    .join("\n");
+  const text = messageText(response);
 
   let parsed: unknown;
   try {
@@ -115,10 +140,10 @@ export async function editFieldWithClaude(
     throw new Error("ANTHROPIC_API_KEY is not set.");
   }
 
-  const client = new Anthropic({ apiKey });
-  const response = await client.messages.create({
+  const client = createClient(apiKey);
+  const stream = client.messages.stream({
     model: getClaudeModel(),
-    max_tokens: 4000,
+    max_tokens: fieldMaxTokens(text),
     system: `You rewrite a single CV field. Return only the revised field text, with no markdown fences and no commentary.
 Keep the same general format as the original: plain text stays plain text, markdown stays markdown.
 Do not add a title or label unless the user asks for it.`,
@@ -129,12 +154,10 @@ Do not add a title or label unless the user asks for it.`,
       },
     ],
   });
+  const response = await stream.finalMessage();
+  assertComplete(response, fieldLabel);
 
-  const revised = response.content
-    .filter((block) => block.type === "text")
-    .map((block) => block.text)
-    .join("\n")
-    .trim();
+  const revised = messageText(response).trim();
 
   if (!revised) {
     throw new Error("Claude returned an empty field.");
