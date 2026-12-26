@@ -915,6 +915,60 @@ function setSavingState(saving: boolean): void {
   }
 }
 
+function exportFileName(name: string): string {
+  const stem = name.trim().replace(/\s+/g, "_") || "CV";
+  return `${stem}_CV.json`;
+}
+
+function exportCvJson(state: EditorState): void {
+  const blob = new Blob([`${JSON.stringify(state.cv, null, 2)}\n`], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = exportFileName(state.cv.name);
+  link.click();
+  URL.revokeObjectURL(url);
+  setStatus("Exported this version as JSON.");
+}
+
+async function importCvJson(state: EditorState, file: File): Promise<void> {
+  if (
+    currentChanges(state).length > 0 &&
+    !confirm("Replace the current editor content with this JSON file?")
+  ) {
+    return;
+  }
+
+  let raw: unknown;
+  try {
+    raw = JSON.parse(await file.text());
+  } catch {
+    setStatus("That file is not valid JSON.", true);
+    return;
+  }
+
+  try {
+    const response = await fetch("/api/admin/cv/parse", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(raw),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      setStatus(payload.error || "Import failed", true);
+      return;
+    }
+
+    state.cv = payload.cv;
+    render(state);
+    setStatus("Imported CV data. Review the changes, then save.");
+  } catch (error) {
+    setStatus(error instanceof Error ? error.message : "Import failed", true);
+  }
+}
+
 async function saveState(state: EditorState): Promise<void> {
   if (isSaving) {
     return;
@@ -1019,6 +1073,21 @@ export function mountEditor(): void {
       });
     });
   }
+
+  document.getElementById("export-json-button")?.addEventListener("click", () => {
+    exportCvJson(state);
+  });
+  const importInput = document.getElementById("import-json-input") as HTMLInputElement | null;
+  document.getElementById("import-json-button")?.addEventListener("click", () => {
+    importInput?.click();
+  });
+  importInput?.addEventListener("change", () => {
+    const file = importInput.files?.[0];
+    importInput.value = "";
+    if (file) {
+      void importCvJson(state, file);
+    }
+  });
 
   document.getElementById("save-button")?.addEventListener("click", () => {
     void saveState(state);

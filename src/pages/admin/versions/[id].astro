@@ -31,6 +31,13 @@ const styles = await listStyles();
       <div class="admin-actions">
         <a class="admin-button admin-button--secondary" href="/admin">All versions</a>
         <a class="admin-button admin-button--secondary" href={publicCvPath(version)}>Saved page</a>
+        <button class="admin-button admin-button--secondary" type="button" id="export-json-button">
+          Export JSON
+        </button>
+        <button class="admin-button admin-button--secondary" type="button" id="import-json-button">
+          Import JSON
+        </button>
+        <input id="import-json-input" type="file" accept="application/json,.json" hidden />
       </div>
     </div>
 

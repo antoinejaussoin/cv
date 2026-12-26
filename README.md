@@ -7,7 +7,15 @@ This repository serves Antoine's CV from a Node app with Postgres. The live site
 - `/{slug}` is a tailored version created in admin
 - Styles are edited separately from CV content. Each CV version chooses which style it uses.
 
-Claire's previous CV data is kept in [`backup/claire.ts`](backup/claire.ts).
+Claire's previous CV data is kept in [`backup/claire.ts`](backup/claire.ts). Import [`backup/claire.json`](backup/claire.json) from a version editor to load it.
+
+Each CV version editor can export the current content as JSON and import a JSON file. Import loads the file into the editor so you can review the preview and diff, then Save. Styles are not included.
+
+To restore Claire on a fresh production instance:
+
+1. Deploy the app with Postgres and a persistent `data/` volume. First boot seeds Antoine.
+2. Sign in at `/admin` and open the canonical version.
+3. Import `backup/claire.json`, review the preview, then Save.
 
 ## Local development
 
