@@ -22,9 +22,25 @@ export const RESERVED_SLUGS = new Set([
 ]);
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_SLUG_LENGTH = 80;
 
 export function normalizeSlug(value: string): string {
   return value.trim().toLowerCase();
+}
+
+export function slugify(value: string): string {
+  const slug = value
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  if (slug.length <= MAX_SLUG_LENGTH) {
+    return slug;
+  }
+
+  return slug.slice(0, MAX_SLUG_LENGTH).replace(/-+$/g, "");
 }
 
 export function validateSlug(value: string): string | null {
@@ -34,7 +50,7 @@ export function validateSlug(value: string): string | null {
     return "Enter a URL slug.";
   }
 
-  if (slug.length > 80) {
+  if (slug.length > MAX_SLUG_LENGTH) {
     return "Slug must be 80 characters or fewer.";
   }
 
