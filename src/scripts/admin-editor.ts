@@ -57,6 +57,17 @@ function previewPayload(state: EditorState) {
   };
 }
 
+function setButtonBusy(
+  button: HTMLButtonElement,
+  busy: boolean,
+  idleLabel: string,
+  busyLabel: string,
+): void {
+  button.disabled = busy;
+  button.setAttribute("aria-busy", busy ? "true" : "false");
+  button.textContent = busy ? busyLabel : idleLabel;
+}
+
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   attrs: Record<string, string> = {},
@@ -256,6 +267,10 @@ function openFieldAiModal(options: {
   const close = () => overlay.remove();
 
   send.addEventListener("click", async () => {
+    if (send.disabled) {
+      return;
+    }
+
     const prompt = promptInput.value.trim();
     if (!prompt) {
       status.textContent = "Enter a prompt.";
@@ -263,7 +278,7 @@ function openFieldAiModal(options: {
       return;
     }
 
-    send.disabled = true;
+    setButtonBusy(send, true, "Send", "Sending...");
     save.disabled = true;
     status.className = "admin-modal__status admin-muted";
     status.textContent = "Asking Claude to rewrite this field...";
@@ -288,7 +303,7 @@ function openFieldAiModal(options: {
       status.className = "admin-modal__status admin-alert admin-alert--error";
       status.textContent = error instanceof Error ? error.message : "Claude request failed";
     } finally {
-      send.disabled = false;
+      setButtonBusy(send, false, "Send", "Sending...");
       save.disabled = false;
     }
   });
@@ -681,6 +696,11 @@ function render(state: EditorState): void {
   prompt.placeholder = "Tailor this CV for a senior frontend role at a hedge fund...";
   const ask = el("button", { class: "admin-button", type: "button" }, ["Update with Claude"]);
   ask.addEventListener("click", async () => {
+    if (ask.disabled) {
+      return;
+    }
+
+    setButtonBusy(ask, true, "Update with Claude", "Updating...");
     setStatus("Asking Claude to edit the CV...");
     try {
       const response = await fetch("/api/admin/ai", {
@@ -698,6 +718,8 @@ function render(state: EditorState): void {
       setStatus("Claude updated the editor. Review the changes, then save.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Claude request failed", true);
+    } finally {
+      setButtonBusy(ask, false, "Update with Claude", "Updating...");
     }
   });
   ai.append(prompt, ask);
