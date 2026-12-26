@@ -4,14 +4,15 @@ import { marked } from "marked";
 
 interface Props {
   item: Project;
+  index?: number;
 }
 
-const { item } = Astro.props;
+const { item, index } = Astro.props;
 const descriptionHtml = await marked.parse(item.shortDescription || item.description);
 const picture = item.pictures[0];
 ---
 
-<article class="project-card-modern">
+<article class="project-card-modern" data-cv-path={index !== undefined ? `projects[${index}]` : undefined}>
   {
     picture && (
       <img

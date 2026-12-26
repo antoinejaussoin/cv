@@ -548,6 +548,7 @@ export function mountStyleEditor(): void {
     document.querySelectorAll<HTMLButtonElement>("[data-preview-surface]").forEach((button) => {
       button.addEventListener("click", () => {
         previewSurface = (button.dataset.previewSurface as PreviewSurface) || "site";
+        previewPane?.resetScroll();
         previewPane?.refresh();
       });
     });

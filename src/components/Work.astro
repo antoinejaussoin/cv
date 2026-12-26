@@ -5,9 +5,10 @@ import Pill from "./Pill.astro";
 
 interface Props {
   item: Job;
+  index?: number;
 }
 
-const { item } = Astro.props;
+const { item, index } = Astro.props;
 const descriptionHtml = await marked.parse(item.description);
 const shortDescriptionHtml = await marked.parse(item.shortDescription);
 const monthYearFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -33,7 +34,7 @@ function buildPeriod(dates: DateRange) {
 }
 ---
 
-<article class="experience-card">
+<article class="experience-card" data-cv-path={index !== undefined ? `work[${index}]` : undefined}>
   <div class="experience-card__header">
     <div>
       <p class="experience-card__meta">

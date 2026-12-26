@@ -129,12 +129,12 @@ const showEducation =
       <header class="pdf-hero">
         <div class="pdf-hero__content">
           <p class="pdf-kicker">Curriculum Vitae</p>
-          <h1>{cv.name}</h1>
-          {cv.title && <p class="pdf-hero__role">{cv.title}</p>}
+          <h1 data-cv-path="name">{cv.name}</h1>
+          {cv.title && <p class="pdf-hero__role" data-cv-path="title">{cv.title}</p>}
 
           {
             coreStack.length > 0 && (
-              <ul class="pdf-stack" aria-label="Core stack">
+              <ul class="pdf-stack" aria-label="Core stack" data-cv-path="subtitle">
                 {coreStack.map((item) => (
                   <li>{item}</li>
                 ))}
@@ -167,7 +167,7 @@ const showEducation =
         {
           portrait && (
             <aside class="pdf-hero__aside">
-              <div class="pdf-portrait-frame">
+              <div class="pdf-portrait-frame" data-cv-path="portrait">
                 <img
                   src={portrait.src}
                   width={portrait.width}
@@ -184,7 +184,7 @@ const showEducation =
 
       {
         showProfile && profileHtml && (
-          <section class="pdf-section pdf-long-section">
+          <section class="pdf-section pdf-long-section" data-cv-path="profile">
             <div class="pdf-section__header">
               <p class="pdf-section__eyebrow">Profile</p>
               <h2>Professional Profile</h2>
@@ -204,7 +204,7 @@ const showEducation =
 
             <div class="pdf-experience-list">
               {workEntries.map(({ item, descriptionHtml }) => (
-                <article class="pdf-experience-card pdf-long-entry">
+                <article class="pdf-experience-card pdf-long-entry" data-cv-path={`work[${cv.work.indexOf(item)}]`}>
                   <header class="pdf-experience-card__header">
                     <div>
                       <h3>{item.title}</h3>
@@ -241,7 +241,7 @@ const showEducation =
 
             <div class="pdf-skill-list">
               {skillEntries.map(({ item, descriptionHtml }) => (
-                <article class="pdf-skill-card pdf-long-entry">
+                <article class="pdf-skill-card pdf-long-entry" data-cv-path={`skills[${cv.skills.indexOf(item)}]`}>
                   <header class="pdf-skill-card__header">
                     <h3>{item.name}</h3>
                     <p>{buildSkillMeta(item)}</p>
@@ -271,7 +271,7 @@ const showEducation =
 
             <div class="pdf-education-list">
               {educationEntries.map(({ item, descriptionHtml }) => (
-                <article class="pdf-education-card pdf-long-entry">
+                <article class="pdf-education-card pdf-long-entry" data-cv-path={`education[${cv.education.indexOf(item)}]`}>
                   <p class="pdf-education-card__date">
                     {monthYearFormatter.format(new Date(item.date))}
                   </p>

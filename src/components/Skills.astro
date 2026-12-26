@@ -5,9 +5,10 @@ import Pill from "./Pill.astro";
 
 interface Props {
   item: Skill;
+  index?: number;
 }
 
-const { item } = Astro.props;
+const { item, index } = Astro.props;
 const descriptionHtml = await marked.parse(item.description);
 const shortDescriptionHtml = await marked.parse(item.shortDescription);
 const yearsOfExperience = Math.max(
@@ -16,7 +17,7 @@ const yearsOfExperience = Math.max(
 );
 ---
 
-<article class="skill-card">
+<article class="skill-card" data-cv-path={index !== undefined ? `skills[${index}]` : undefined}>
   <div class="skill-card__header">
     <div>
       <h3>{item.name}</h3>

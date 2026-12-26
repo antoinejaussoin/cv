@@ -70,6 +70,49 @@ export async function generatePreviewPdf(
   return URL.createObjectURL(blob);
 }
 
+function reviveScripts(doc: Document): void {
+  for (const oldScript of [...doc.querySelectorAll("script")]) {
+    const script = doc.createElement("script");
+    for (const attr of oldScript.attributes) {
+      script.setAttribute(attr.name, attr.value);
+    }
+    script.textContent = oldScript.textContent;
+    oldScript.replaceWith(script);
+  }
+}
+
+async function replacePreviewDocument(
+  iframe: HTMLIFrameElement,
+  url: string,
+  scroll: { x: number; y: number } | null,
+): Promise<void> {
+  const response = await fetch(url, { credentials: "same-origin" });
+  if (!response.ok) {
+    throw new Error("Could not update preview");
+  }
+
+  const html = await response.text();
+  const nextDocument = new DOMParser().parseFromString(html, "text/html");
+  const doc = iframe.contentDocument;
+  const win = iframe.contentWindow;
+  if (!doc || !win) {
+    throw new Error("Preview frame is not ready");
+  }
+
+  doc.replaceChild(
+    doc.importNode(nextDocument.documentElement, true),
+    doc.documentElement,
+  );
+  reviveScripts(doc);
+
+  if (scroll) {
+    win.scrollTo(scroll.x, scroll.y);
+    window.requestAnimationFrame(() => {
+      win.scrollTo(scroll.x, scroll.y);
+    });
+  }
+}
+
 export function mountPreviewPane(options: {
   iframe: HTMLIFrameElement;
   getPayload: () => PreviewPayload;
@@ -79,6 +122,8 @@ export function mountPreviewPane(options: {
   key: string;
   refresh: () => void;
   schedule: () => void;
+  setFocusPath: (path: string | null) => void;
+  resetScroll: () => void;
   openTab: () => void;
   generatePdf: (variant: "short" | "long") => Promise<void>;
 } {
@@ -86,23 +131,59 @@ export function mountPreviewPane(options: {
   let timer: number | undefined;
   let pdfUrl: string | null = null;
   let stamp = Date.now();
+  let loadedSurface: PreviewSurface | null = null;
+  let updateId = 0;
+  let preserveScroll = true;
 
-  const showSurface = () => {
+  const currentScroll = () => {
+    try {
+      const win = options.iframe.contentWindow;
+      if (!win) return { x: 0, y: 0 };
+      return { x: win.scrollX, y: win.scrollY };
+    } catch {
+      return { x: 0, y: 0 };
+    }
+  };
+
+  const showSurface = async () => {
     const surface = options.getSurface();
     if (surface === "pdf-file" && pdfUrl) {
       options.iframe.src = pdfUrl;
+      loadedSurface = "pdf-file";
       return;
     }
+
     const htmlSurface = surface === "pdf-file" ? "pdf" : surface;
-    options.iframe.src = previewUrl(htmlSurface, key, stamp);
+    const url = previewUrl(htmlSurface, key, stamp);
+    const canPatch =
+      loadedSurface === htmlSurface &&
+      Boolean(options.iframe.contentDocument?.documentElement);
+
+    if (!canPatch) {
+      loadedSurface = null;
+      options.iframe.src = url;
+      return;
+    }
+
+    const scroll = preserveScroll ? currentScroll() : { x: 0, y: 0 };
+    const parentScroll = { x: window.scrollX, y: window.scrollY };
+    await replacePreviewDocument(options.iframe, url, scroll);
+    window.scrollTo(parentScroll.x, parentScroll.y);
   };
+
+  options.iframe.addEventListener("load", () => {
+    const surface = options.getSurface();
+    loadedSurface = surface === "pdf-file" ? "pdf-file" : surface;
+  });
 
   const refresh = () => {
     stamp = Date.now();
+    const currentUpdate = ++updateId;
     void publishPreviewDraft(key, options.getPayload())
       .then(() => {
+        if (currentUpdate !== updateId) return;
         if (options.getSurface() !== "pdf-file") {
-          showSurface();
+          return showSurface();
         }
       })
       .catch((error) => {
@@ -120,8 +201,17 @@ export function mountPreviewPane(options: {
 
   return {
     key,
-    refresh,
+    refresh: () => {
+      preserveScroll = true;
+      refresh();
+    },
     schedule,
+    setFocusPath: () => {
+      // Preview updates stay in place.
+    },
+    resetScroll: () => {
+      preserveScroll = false;
+    },
     openTab: () => {
       const surface = options.getSurface();
       const htmlSurface = surface === "pdf-file" ? "pdf" : surface;
@@ -134,7 +224,9 @@ export function mountPreviewPane(options: {
         URL.revokeObjectURL(pdfUrl);
       }
       pdfUrl = url;
+      preserveScroll = false;
       options.iframe.src = url;
+      loadedSurface = "pdf-file";
       options.setStatus?.("Preview PDF ready.");
     },
   };

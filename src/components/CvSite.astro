@@ -82,14 +82,14 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
         <section class="hero__content">
           <div class="hero__identity">
             <div class="hero__identity-copy">
-              <h1>{cv.name}</h1>
-              <p class="hero__role">{cv.title}</p>
+              <h1 data-cv-path="name">{cv.name}</h1>
+              <p class="hero__role" data-cv-path="title">{cv.title}</p>
             </div>
           </div>
 
           {
             coreStack.length > 0 && (
-              <ul class="hero__stack" aria-label="Core stack">
+              <ul class="hero__stack" aria-label="Core stack" data-cv-path="subtitle">
                 {coreStack.map((item) => (
                   <li>{item}</li>
                 ))}
@@ -97,7 +97,7 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
             )
           }
 
-          {cv.bio && <p class="hero__bio">{cv.bio}</p>}
+          {cv.bio && <p class="hero__bio" data-cv-path="bio">{cv.bio}</p>}
 
           <div class="hero__actions noprint">
             <a class="button button--primary" href="#experience">
@@ -203,7 +203,7 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
 
           {
             defaultLayout && sectionVisible("profile") && cv.profile && (
-              <section class="hero__profile" id="profile">
+              <section class="hero__profile" id="profile" data-cv-path="profile">
                 <div class="section-heading">
                   <p class="section-heading__eyebrow">Profile</p>
                   <h2>Professional Profile</h2>
@@ -217,7 +217,7 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
         <aside class="hero__aside">
           {
             portrait && (
-              <div class="portrait-card">
+              <div class="portrait-card" data-cv-path="portrait">
                 <img
                   src={portrait.src}
                   width={portrait.width}
@@ -239,7 +239,7 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
             <div class="contact-card__grid">
               {
                 cv.email && (
-                  <div class="contact-card__item">
+                  <div class="contact-card__item" data-cv-path="email">
                     <span class="meta-label">Email</span>
                     <MailTo email={cv.email} obfuscate={true}>
                       {cv.email.replace("@", " (at) ")}
@@ -250,7 +250,7 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
 
               {
                 cv.phone && phoneHref && (
-                  <div class="contact-card__item">
+                  <div class="contact-card__item" data-cv-path="phone">
                     <span class="meta-label">Phone</span>
                     <a href={phoneHref}>{cv.phone}</a>
                   </div>
@@ -259,7 +259,7 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
 
               {
                 cv.website && (
-                  <div class="contact-card__item">
+                  <div class="contact-card__item" data-cv-path="website">
                     <span class="meta-label">Website</span>
                     <a href={cv.website}>{personalSite}</a>
                   </div>
@@ -268,7 +268,7 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
 
               {
                 cv.address2 && (
-                  <div class="contact-card__item">
+                  <div class="contact-card__item" data-cv-path="address2">
                     <span class="meta-label">Location</span>
                     <span>{cv.address2}</span>
                   </div>
@@ -279,8 +279,8 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
             {
               cv.socials.length > 0 && (
                 <ul class="social-grid" aria-label="Social links">
-                  {cv.socials.map((link) => (
-                    <li>
+                  {cv.socials.map((link, index) => (
+                    <li data-cv-path={`socials[${index}]`}>
                       <a
                         href={link.href}
                         class="social-grid__link"
@@ -303,7 +303,7 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
           <div class="content-layout">
             <div class="main-column">
               {sectionVisible("work") && (
-                <section class="section-card" id="experience">
+                <section class="section-card" id="experience" data-cv-path="work">
                   <div class="section-heading section-heading--split">
                     <div>
                       <p class="section-heading__eyebrow">Career</p>
@@ -321,7 +321,7 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
 
                   <div class="experience-list" data-details-container>
                     {sortedWork.map((item) => (
-                      <Work item={item} />
+                      <Work item={item} index={cv.work.indexOf(item)} />
                     ))}
                   </div>
                 </section>
@@ -330,22 +330,22 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
 
             <aside class="side-column">
               {sectionVisible("skills") && (
-                <section class="section-card" id="skills">
+                <section class="section-card" id="skills" data-cv-path="skills">
                   <div class="section-heading">
                     <p class="section-heading__eyebrow">Capabilities</p>
                     <h2>Technical Skills</h2>
                   </div>
 
                   <div class="skill-grid" data-details-container>
-                    {cv.skills.map((item) => (
-                      <Skills item={item} />
+                    {cv.skills.map((item, index) => (
+                      <Skills item={item} index={index} />
                     ))}
                   </div>
                 </section>
               )}
 
               {sectionVisible("education") && (
-                <section class="section-card" id="education">
+                <section class="section-card" id="education" data-cv-path="education">
                   <div class="section-heading">
                     <p class="section-heading__eyebrow">Background</p>
                     <h2>Education</h2>
@@ -353,7 +353,7 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
 
                   <div class="education-list" data-details-container>
                     {sortedEducation.map((item) => (
-                      <Education item={item} />
+                      <Education item={item} index={cv.education.indexOf(item)} />
                     ))}
                   </div>
                 </section>
@@ -374,7 +374,7 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
               {visibleSections.map((section) => {
                 if (section.id === "profile" && cv.profile) {
                   return (
-                    <section class="section-card" id="profile">
+                    <section class="section-card" id="profile" data-cv-path="profile">
                       <div class="section-heading">
                         <p class="section-heading__eyebrow">Profile</p>
                         <h2>Professional Profile</h2>
@@ -386,14 +386,14 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
 
                 if (section.id === "work") {
                   return (
-                    <section class="section-card" id="experience">
+                    <section class="section-card" id="experience" data-cv-path="work">
                       <div class="section-heading">
                         <p class="section-heading__eyebrow">Career</p>
                         <h2>Work Experience</h2>
                       </div>
                       <div class="experience-list" data-details-container>
                         {sortedWork.map((item) => (
-                          <Work item={item} />
+                          <Work item={item} index={cv.work.indexOf(item)} />
                         ))}
                       </div>
                     </section>
@@ -402,14 +402,14 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
 
                 if (section.id === "skills") {
                   return (
-                    <section class="section-card" id="skills">
+                    <section class="section-card" id="skills" data-cv-path="skills">
                       <div class="section-heading">
                         <p class="section-heading__eyebrow">Capabilities</p>
                         <h2>Technical Skills</h2>
                       </div>
                       <div class="skill-grid" data-details-container>
-                        {cv.skills.map((item) => (
-                          <Skills item={item} />
+                        {cv.skills.map((item, index) => (
+                          <Skills item={item} index={index} />
                         ))}
                       </div>
                     </section>
@@ -418,14 +418,14 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
 
                 if (section.id === "education") {
                   return (
-                    <section class="section-card" id="education">
+                    <section class="section-card" id="education" data-cv-path="education">
                       <div class="section-heading">
                         <p class="section-heading__eyebrow">Background</p>
                         <h2>Education</h2>
                       </div>
                       <div class="education-list" data-details-container>
                         {sortedEducation.map((item) => (
-                          <Education item={item} />
+                          <Education item={item} index={cv.education.indexOf(item)} />
                         ))}
                       </div>
                     </section>
@@ -434,14 +434,14 @@ const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
 
                 if (section.id === "projects") {
                   return (
-                    <section class="section-card" id="projects">
+                    <section class="section-card" id="projects" data-cv-path="projects">
                       <div class="section-heading">
                         <p class="section-heading__eyebrow">Selected work</p>
                         <h2>Projects</h2>
                       </div>
                       <div class="project-grid">
-                        {cv.projects.map((item) => (
-                          <Project item={item} />
+                        {cv.projects.map((item, index) => (
+                          <Project item={item} index={index} />
                         ))}
                       </div>
                     </section>
