@@ -1,0 +1,515 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { downloadFileName, downloadPath, isDefaultSectionLayout } from "../lib/cv";
+import { getStyleForVersion } from "../lib/db";
+import { canonicalSeo } from "../lib/seo";
+import type { CvStyle, CvVersion, SectionId } from "../types";
+import Work from "./Work.astro";
+import Profile from "./Profile.astro";
+import Education from "./Education.astro";
+import Skills from "./Skills.astro";
+import MailTo from "./MailTo.astro";
+import Project from "./Project.astro";
+
+interface Props {
+  version: CvVersion;
+  style?: CvStyle;
+  previewKey?: string;
+}
+
+const { version, style: styleProp, previewKey = "" } = Astro.props;
+const style = styleProp ?? (await getStyleForVersion(version));
+const cv = version.data;
+const seo = canonicalSeo(cv, version);
+const sortedWork = [...cv.work].sort((left, right) =>
+  right.dates.from.localeCompare(left.dates.from),
+);
+const sortedEducation = [...cv.education].sort((left, right) =>
+  right.date.localeCompare(left.date),
+);
+const coreStack = cv.subtitle
+  .split("-")
+  .map((item) => item.trim())
+  .filter(Boolean);
+const phoneHref = cv.phone ? "tel:" + cv.phone.replace(/\s+/g, "") : undefined;
+const portrait = cv.portrait[0];
+const defaultLayout = isDefaultSectionLayout(cv);
+const visibleSections = cv.sections.filter((section) => section.visible);
+
+function formatUrl(url: string) {
+  if (!url) {
+    return "";
+  }
+
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+function sectionVisible(id: SectionId) {
+  return cv.sections.find((section) => section.id === id)?.visible !== false;
+}
+
+const personalSite = formatUrl(cv.website);
+const wordCvFileName = downloadFileName(cv, "rtf");
+const wordCvLongFileName = downloadFileName(cv, "rtf", "long");
+const pdfCvFileName = downloadFileName(cv, "pdf");
+const pdfCvLongFileName = downloadFileName(cv, "pdf", "long");
+const wordCvPath = downloadPath(version, wordCvFileName);
+const wordCvLongPath = downloadPath(version, wordCvLongFileName);
+const pdfCvPath = downloadPath(version, pdfCvFileName);
+const pdfCvLongPath = downloadPath(version, pdfCvLongFileName);
+---
+
+<BaseLayout
+  title={seo.title}
+  description={seo.description}
+  canonicalUrl={seo.canonicalUrl}
+  imageUrl={seo.imageUrl}
+  noindex={seo.noindex}
+  jsonLd={seo.jsonLd}
+  css={style.siteCss}
+  previewKey={previewKey}
+>
+  <div class="page-shell">
+    <div class="page-glow page-glow--left"></div>
+    <div class="page-glow page-glow--right"></div>
+
+    <main class="resume-page">
+      <header class="hero">
+        <section class="hero__content">
+          <div class="hero__identity">
+            <div class="hero__identity-copy">
+              <h1 data-cv-path="name">{cv.name}</h1>
+              <p class="hero__role" data-cv-path="title">{cv.title}</p>
+            </div>
+          </div>
+
+          {
+            coreStack.length > 0 && (
+              <ul class="hero__stack" aria-label="Core stack" data-cv-path="subtitle">
+                {coreStack.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            )
+          }
+
+          {cv.bio && <p class="hero__bio" data-cv-path="bio">{cv.bio}</p>}
+
+          <div class="hero__actions noprint">
+            <a class="button button--primary" href="#experience">
+              Explore experience
+            </a>
+            <details class="download-menu">
+              <summary class="button button--secondary download-menu__trigger">
+                <span class="download-menu__icon-wrap" aria-hidden="true">
+                  <svg class="download-menu__icon" viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M14.5 2.75H8A2.75 2.75 0 0 0 5.25 5.5v13A2.75 2.75 0 0 0 8 21.25h8A2.75 2.75 0 0 0 18.75 18.5V8.75L14.5 2.75Z"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linejoin="round"></path>
+                    <path
+                      d="M14.5 2.75V7A1.75 1.75 0 0 0 16.25 8.75h2.5"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"></path>
+                    <path
+                      d="M9 10.25h6M9 12.25h6"
+                      stroke="currentColor"
+                      stroke-width="1.35"
+                      stroke-linecap="round"
+                      opacity="0.75"></path>
+                    <rect
+                      x="4"
+                      y="14.25"
+                      width="16"
+                      height="4.75"
+                      rx="2"
+                      fill="currentColor"></rect>
+                    <text
+                      x="12"
+                      y="17.5"
+                      text-anchor="middle"
+                      font-size="4.7"
+                      font-family="IBM Plex Sans, sans-serif"
+                      font-weight="700"
+                      fill="#ffffff">PDF</text
+                    >
+                  </svg>
+                </span>
+                <span>Download</span>
+                <svg
+                  class="download-menu__chevron"
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4.2 6.2a.75.75 0 0 1 1.06 0L8 8.94l2.74-2.74a.75.75 0 1 1 1.06 1.06l-3.27 3.27a.75.75 0 0 1-1.06 0L4.2 7.26a.75.75 0 0 1 0-1.06Z"
+                    fill="currentColor"></path>
+                </svg>
+              </summary>
+              <div class="download-menu__panel" role="menu">
+                <p class="download-menu__section">Printable Version</p>
+                <a
+                  class="download-menu__item"
+                  role="menuitem"
+                  href={pdfCvPath}
+                  download={pdfCvFileName}
+                  type="application/pdf"
+                >
+                  <span class="download-menu__item-label">Short version</span>
+                  <span class="download-menu__item-meta">PDF</span>
+                </a>
+                <a
+                  class="download-menu__item"
+                  role="menuitem"
+                  href={pdfCvLongPath}
+                  download={pdfCvLongFileName}
+                  type="application/pdf"
+                >
+                  <span class="download-menu__item-label">Full</span>
+                  <span class="download-menu__item-meta">PDF</span>
+                </a>
+                <div class="download-menu__separator" role="separator"></div>
+                <p class="download-menu__section">Recruiter Friendly Version</p>
+                <a
+                  class="download-menu__item"
+                  role="menuitem"
+                  href={wordCvPath}
+                  download={wordCvFileName}
+                  type="application/rtf"
+                >
+                  <span class="download-menu__item-label">Short version</span>
+                  <span class="download-menu__item-meta">RTF</span>
+                </a>
+                <a
+                  class="download-menu__item"
+                  role="menuitem"
+                  href={wordCvLongPath}
+                  download={wordCvLongFileName}
+                  type="application/rtf"
+                >
+                  <span class="download-menu__item-label">Full</span>
+                  <span class="download-menu__item-meta">RTF</span>
+                </a>
+              </div>
+            </details>
+          </div>
+
+          {
+            defaultLayout && sectionVisible("profile") && cv.profile && (
+              <section class="hero__profile" id="profile" data-cv-path="profile">
+                <div class="section-heading">
+                  <p class="section-heading__eyebrow">Profile</p>
+                  <h2>Professional Profile</h2>
+                </div>
+                <Profile profile={cv.profile} />
+              </section>
+            )
+          }
+        </section>
+
+        <aside class="hero__aside">
+          {
+            portrait && (
+              <div class="portrait-card" data-cv-path="portrait">
+                <img
+                  src={portrait.src}
+                  width={portrait.width}
+                  height={portrait.height}
+                  alt={`Portrait of ${cv.name}`}
+                  class="portrait-card__image"
+                  loading="eager"
+                />
+              </div>
+            )
+          }
+
+          <section class="contact-card" id="contact">
+            <div class="section-heading section-heading--compact">
+              <p class="section-heading__eyebrow">Contact</p>
+              <h2>Connect directly.</h2>
+            </div>
+
+            <div class="contact-card__grid">
+              {
+                cv.email && (
+                  <div class="contact-card__item" data-cv-path="email">
+                    <span class="meta-label">Email</span>
+                    <MailTo email={cv.email} obfuscate={true}>
+                      {cv.email.replace("@", " (at) ")}
+                    </MailTo>
+                  </div>
+                )
+              }
+
+              {
+                cv.phone && phoneHref && (
+                  <div class="contact-card__item" data-cv-path="phone">
+                    <span class="meta-label">Phone</span>
+                    <a href={phoneHref}>{cv.phone}</a>
+                  </div>
+                )
+              }
+
+              {
+                cv.website && (
+                  <div class="contact-card__item" data-cv-path="website">
+                    <span class="meta-label">Website</span>
+                    <a href={cv.website}>{personalSite}</a>
+                  </div>
+                )
+              }
+
+              {
+                cv.address2 && (
+                  <div class="contact-card__item" data-cv-path="address2">
+                    <span class="meta-label">Location</span>
+                    <span>{cv.address2}</span>
+                  </div>
+                )
+              }
+            </div>
+
+            {
+              cv.socials.length > 0 && (
+                <ul class="social-grid" aria-label="Social links">
+                  {cv.socials.map((link, index) => (
+                    <li data-cv-path={`socials[${index}]`}>
+                      <a
+                        href={link.href}
+                        class="social-grid__link"
+                        aria-label={link.label}
+                      >
+                        <span>{link.label}</span>
+                        <span>{link.detail}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )
+            }
+          </section>
+        </aside>
+      </header>
+
+      {
+        defaultLayout ? (
+          <div class="content-layout">
+            <div class="main-column">
+              {sectionVisible("work") && (
+                <section class="section-card" id="experience" data-cv-path="work">
+                  <div class="section-heading section-heading--split">
+                    <div>
+                      <p class="section-heading__eyebrow">Career</p>
+                      <h2>Work Experience</h2>
+                    </div>
+
+                    <label class="detail-toggle noprint">
+                      <span>Detailed mode</span>
+                      <span class="detail-toggle__control">
+                        <input type="checkbox" id="work-details-toggle" checked />
+                        <span class="detail-toggle__track"></span>
+                      </span>
+                    </label>
+                  </div>
+
+                  <div class="experience-list" data-details-container>
+                    {sortedWork.map((item) => (
+                      <Work item={item} index={cv.work.indexOf(item)} />
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+
+            <aside class="side-column">
+              {sectionVisible("skills") && (
+                <section class="section-card" id="skills" data-cv-path="skills">
+                  <div class="section-heading">
+                    <p class="section-heading__eyebrow">Capabilities</p>
+                    <h2>Technical Skills</h2>
+                  </div>
+
+                  <div class="skill-grid" data-details-container>
+                    {cv.skills.map((item, index) => (
+                      <Skills item={item} index={index} />
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {sectionVisible("education") && (
+                <section class="section-card" id="education" data-cv-path="education">
+                  <div class="section-heading">
+                    <p class="section-heading__eyebrow">Background</p>
+                    <h2>Education</h2>
+                  </div>
+
+                  <div class="education-list" data-details-container>
+                    {sortedEducation.map((item) => (
+                      <Education item={item} index={cv.education.indexOf(item)} />
+                    ))}
+                  </div>
+                </section>
+              )}
+            </aside>
+          </div>
+        ) : (
+          <div class="content-layout content-layout--stacked">
+            <div class="main-column">
+              <label class="detail-toggle noprint">
+                <span>Detailed mode</span>
+                <span class="detail-toggle__control">
+                  <input type="checkbox" id="work-details-toggle" checked />
+                  <span class="detail-toggle__track"></span>
+                </span>
+              </label>
+
+              {visibleSections.map((section) => {
+                if (section.id === "profile" && cv.profile) {
+                  return (
+                    <section class="section-card" id="profile" data-cv-path="profile">
+                      <div class="section-heading">
+                        <p class="section-heading__eyebrow">Profile</p>
+                        <h2>Professional Profile</h2>
+                      </div>
+                      <Profile profile={cv.profile} />
+                    </section>
+                  );
+                }
+
+                if (section.id === "work") {
+                  return (
+                    <section class="section-card" id="experience" data-cv-path="work">
+                      <div class="section-heading">
+                        <p class="section-heading__eyebrow">Career</p>
+                        <h2>Work Experience</h2>
+                      </div>
+                      <div class="experience-list" data-details-container>
+                        {sortedWork.map((item) => (
+                          <Work item={item} index={cv.work.indexOf(item)} />
+                        ))}
+                      </div>
+                    </section>
+                  );
+                }
+
+                if (section.id === "skills") {
+                  return (
+                    <section class="section-card" id="skills" data-cv-path="skills">
+                      <div class="section-heading">
+                        <p class="section-heading__eyebrow">Capabilities</p>
+                        <h2>Technical Skills</h2>
+                      </div>
+                      <div class="skill-grid" data-details-container>
+                        {cv.skills.map((item, index) => (
+                          <Skills item={item} index={index} />
+                        ))}
+                      </div>
+                    </section>
+                  );
+                }
+
+                if (section.id === "education") {
+                  return (
+                    <section class="section-card" id="education" data-cv-path="education">
+                      <div class="section-heading">
+                        <p class="section-heading__eyebrow">Background</p>
+                        <h2>Education</h2>
+                      </div>
+                      <div class="education-list" data-details-container>
+                        {sortedEducation.map((item) => (
+                          <Education item={item} index={cv.education.indexOf(item)} />
+                        ))}
+                      </div>
+                    </section>
+                  );
+                }
+
+                if (section.id === "projects") {
+                  return (
+                    <section class="section-card" id="projects" data-cv-path="projects">
+                      <div class="section-heading">
+                        <p class="section-heading__eyebrow">Selected work</p>
+                        <h2>Projects</h2>
+                      </div>
+                      <div class="project-grid">
+                        {cv.projects.map((item, index) => (
+                          <Project item={item} index={index} />
+                        ))}
+                      </div>
+                    </section>
+                  );
+                }
+
+                return null;
+              })}
+            </div>
+          </div>
+        )
+      }
+
+      <footer class="page-footer">
+        <p>&copy; 2026 {cv.name}</p>
+        {cv.website && personalSite ? <a href={cv.website}>{personalSite}</a> : null}
+      </footer>
+    </main>
+  </div>
+</BaseLayout>
+
+<script>
+  const toggle = document.getElementById(
+    "work-details-toggle",
+  ) as HTMLInputElement | null;
+  const detailContainers = document.querySelectorAll(
+    "[data-details-container]",
+  );
+  if (toggle && detailContainers.length > 0) {
+    const syncDetails = () => {
+      detailContainers.forEach((container) => {
+        container.classList.toggle("details-collapsed", !toggle.checked);
+      });
+    };
+
+    syncDetails();
+    toggle.addEventListener("change", syncDetails);
+  }
+
+  const downloadMenu = document.querySelector(
+    ".download-menu",
+  ) as HTMLDetailsElement | null;
+  if (downloadMenu) {
+    const closeMenu = () => {
+      downloadMenu.open = false;
+    };
+
+    document.addEventListener("click", (event) => {
+      if (!(event.target instanceof Node)) {
+        return;
+      }
+      if (!downloadMenu.contains(event.target)) {
+        closeMenu();
+      }
+    });
+
+    downloadMenu.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeMenu();
+      }
+    });
+
+    downloadMenu
+      .querySelectorAll<HTMLAnchorElement>(".download-menu__item")
+      .forEach((item) => {
+        item.addEventListener("click", () => {
+          closeMenu();
+        });
+      });
+  }
+</script>

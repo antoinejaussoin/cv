@@ -1,0 +1,48 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import { listStyles } from "../../../lib/db";
+
+const styles = await listStyles();
+const requestedSourceId = Astro.url.searchParams.get("from");
+const defaultStyle = styles.find((style) => style.isDefault) ?? styles[0];
+const selectedSource =
+  styles.find((style) => style.id === requestedSourceId) ?? defaultStyle;
+---
+
+<AdminLayout title="New CV style">
+  <main class="admin-shell">
+    <div class="admin-topbar">
+      <div>
+        <h1>New style</h1>
+        <p class="admin-muted">
+          {
+            selectedSource
+              ? `Copying CSS from ${selectedSource.label}.`
+              : "Create a new website and PDF stylesheet."
+          }
+        </p>
+      </div>
+      <a class="admin-button admin-button--secondary" href="/admin">Back</a>
+    </div>
+
+    <form class="admin-card admin-stack" method="post" action="/api/admin/styles">
+      <label class="admin-field">
+        <span>Copy from</span>
+        <select name="sourceId">
+          {
+            styles.map((style) => (
+              <option value={style.id} selected={style.id === selectedSource?.id}>
+                {style.label}
+              </option>
+            ))
+          }
+        </select>
+      </label>
+      <label class="admin-field">
+        <span>Label</span>
+        <input name="label" required placeholder="Dark portfolio" />
+      </label>
+      <button class="admin-button" type="submit">Create style</button>
+    </form>
+  </main>
+</AdminLayout>

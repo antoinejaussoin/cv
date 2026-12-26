@@ -1,0 +1,114 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import { publicCvPath } from "../../../lib/cv";
+import { getCanonicalVersion, getVersionById, listStyles } from "../../../lib/db";
+import { jsonForScript } from "../../../lib/json";
+
+const version = await getVersionById(Astro.params.id ?? "");
+if (!version) {
+  return new Response("Not found", { status: 404 });
+}
+const canonical = version.isCanonical ? null : await getCanonicalVersion();
+const styles = await listStyles();
+---
+
+<AdminLayout title={`Edit ${version.label}`}>
+  <main class="admin-shell admin-shell--editor">
+    <div class="admin-topbar">
+      <div>
+        <h1>{version.label}</h1>
+        <p class="admin-muted">
+          Public URL: <a href={publicCvPath(version)}>{publicCvPath(version)}</a>
+        </p>
+        {
+          !version.isCanonical && (
+            <p class="admin-muted">
+              Unchanged fields stay linked to the canonical CV.
+            </p>
+          )
+        }
+      </div>
+      <div class="admin-actions">
+        <a class="admin-button admin-button--secondary" href="/admin">All versions</a>
+        <a class="admin-button admin-button--secondary" href={publicCvPath(version)}>Saved page</a>
+        <button class="admin-button admin-button--secondary" type="button" id="export-json-button">
+          Export JSON
+        </button>
+        <button class="admin-button admin-button--secondary" type="button" id="import-json-button">
+          Import JSON
+        </button>
+        <input id="import-json-input" type="file" accept="application/json,.json" hidden />
+      </div>
+    </div>
+
+    <div id="editor-status"></div>
+    <div class="admin-editor-layout">
+      <div class="admin-editor-main">
+        <div
+          id="cv-editor"
+          data-version-id={version.id}
+          data-canonical={version.isCanonical ? "true" : "false"}
+          data-label={version.label}
+          data-slug={version.slug ?? ""}
+          data-style-id={version.styleId}
+        >
+        </div>
+        <aside class="admin-side">
+          <section class="admin-card admin-stack">
+            <h2>Unsaved changes</h2>
+            <div id="live-diff" class="admin-diff"></div>
+          </section>
+          <section class="admin-card admin-stack">
+            <h2>History</h2>
+            <div id="revision-list" class="admin-history"></div>
+            <div id="revision-diff" class="admin-diff"></div>
+          </section>
+        </aside>
+      </div>
+      <aside class="admin-preview-pane admin-card">
+        <div class="admin-preview-toolbar">
+          <div class="admin-preview-surfaces" role="tablist" aria-label="Preview surface">
+            <button class="admin-button admin-button--secondary" type="button" data-preview-surface="site">Website</button>
+            <button class="admin-button admin-button--secondary" type="button" data-preview-surface="pdf">PDF short</button>
+            <button class="admin-button admin-button--secondary" type="button" data-preview-surface="pdf-long">PDF long</button>
+          </div>
+          <div class="admin-actions">
+            <button class="admin-button admin-button--secondary" type="button" id="preview-open-tab">Open tab</button>
+            <button class="admin-button admin-button--secondary" type="button" id="preview-pdf-short">Generate PDF</button>
+            <button class="admin-button admin-button--secondary" type="button" id="preview-pdf-long">Generate long PDF</button>
+          </div>
+        </div>
+        <iframe id="preview-frame" class="admin-preview-frame" title="Live CV preview"></iframe>
+      </aside>
+    </div>
+    <script type="application/json" id="cv-editor-data" set:html={jsonForScript(version.data)} />
+    <script type="application/json" id="cv-styles-data" set:html={jsonForScript(styles)} />
+    {
+      canonical && (
+        <script
+          type="application/json"
+          id="cv-canonical-data"
+          set:html={jsonForScript(canonical.data)}
+        />
+      )
+    }
+  </main>
+
+  <div class="admin-savebar" id="admin-savebar">
+    <p id="savebar-summary" class="admin-muted">No unsaved changes</p>
+    <div class="admin-actions">
+      <button class="admin-button admin-button--secondary" type="button" id="discard-button">
+        Discard
+      </button>
+      <button class="admin-button" type="button" id="save-button">
+        <span class="admin-spinner" aria-hidden="true" hidden></span>
+        <span class="admin-save-label">Save changes</span>
+      </button>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { mountEditor } from "../../../scripts/admin-editor";
+  mountEditor();
+</script>

@@ -1,0 +1,16 @@
+---
+import CvPdf from "../../../components/CvPdf.astro";
+import { resolvePreview } from "../../../lib/preview";
+
+const preview = await resolvePreview(Astro.url);
+if (!preview) {
+  return new Response("Not found", { status: 404 });
+}
+---
+
+<CvPdf
+  version={preview.version}
+  style={preview.style}
+  previewKey={Astro.url.searchParams.get("key") ?? ""}
+  printPreview
+/>

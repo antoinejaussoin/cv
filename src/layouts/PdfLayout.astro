@@ -1,14 +1,30 @@
 ---
+import { cssForPrintPreview, sanitizeCss } from "../lib/css";
+import { longPageStyle } from "../lib/pdf-print";
+
 interface Props {
   title: string;
   description?: string;
+  css?: string;
+  previewKey?: string;
+  printPreview?: boolean;
+  longPrintPreview?: boolean;
 }
 
-const { title, description = title } = Astro.props;
+const {
+  title,
+  description = title,
+  css = "",
+  previewKey = "",
+  printPreview = false,
+  longPrintPreview = false,
+} = Astro.props;
+
+const renderedCss = printPreview ? cssForPrintPreview(css) : css;
 ---
 
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" class={printPreview ? "pdf-print-preview" : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta
@@ -19,6 +35,71 @@ const { title, description = title } = Astro.props;
     <meta name="robots" content="noindex, nofollow" />
     <meta name="color-scheme" content="light" />
     <title>{title}</title>
+    {renderedCss && <style is:inline set:html={sanitizeCss(renderedCss)} />}
+    {
+      printPreview && longPrintPreview && (
+        <style is:inline set:html={sanitizeCss(longPageStyle)} />
+      )
+    }
+    {
+      printPreview && (
+        <style is:inline>
+          {`
+            @media screen {
+              html.pdf-print-preview,
+              html.pdf-print-preview body {
+                background: #5c6570;
+              }
+
+              html.pdf-print-preview .pdf-page,
+              html.pdf-print-preview .pdf-long-sheet {
+                width: 210mm !important;
+              }
+            }
+          `}
+        </style>
+      )
+    }
+    {
+      previewKey && (
+        <script
+          is:inline
+          set:html={`(() => {
+            const key = ${JSON.stringify(previewKey)};
+            if (!key || window.top !== window || !("BroadcastChannel" in window)) return;
+            const channel = new BroadcastChannel("cv-preview");
+            channel.addEventListener("message", (event) => {
+              if (event.data && event.data.key === key) window.location.reload();
+            });
+          })();`}
+        />
+      )
+    }
+    {
+      printPreview && (
+        <script
+          is:inline
+          set:html={`(() => {
+            if (window.matchMedia("print").matches) return;
+            const root = document.documentElement;
+            const fit = () => {
+              const page = document.querySelector(".pdf-page, .pdf-long-sheet");
+              const host = document.querySelector(".pdf-document");
+              if (!page || !(host instanceof HTMLElement)) return;
+              host.style.transform = "none";
+              const pageWidth = page.getBoundingClientRect().width;
+              const scale = Math.min(1, Math.max(0.35, (window.innerWidth - 24) / pageWidth));
+              host.style.transform = "scale(" + scale + ")";
+              host.style.transformOrigin = "top center";
+              host.style.marginBottom = ((scale - 1) * host.scrollHeight) + "px";
+            };
+            window.addEventListener("resize", fit);
+            window.addEventListener("load", fit);
+            fit();
+          })();`}
+        />
+      )
+    }
   </head>
   <body>
     <slot />

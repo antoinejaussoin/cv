@@ -1,0 +1,53 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { listVersions } from "../../lib/db";
+
+const versions = await listVersions();
+const requestedSourceId = Astro.url.searchParams.get("from");
+const canonical = versions.find((version) => version.isCanonical);
+const selectedSource =
+  versions.find((version) => version.id === requestedSourceId) ?? canonical;
+---
+
+<AdminLayout title="New CV version">
+  <main class="admin-shell">
+    <div class="admin-topbar">
+      <div>
+        <h1>New tailored version</h1>
+        <p class="admin-muted">
+          {
+            selectedSource
+              ? `Copying from ${selectedSource.label}. `
+              : ""
+          }
+          Only fields you later change are stored; everything else stays linked to the canonical CV.
+        </p>
+      </div>
+      <a class="admin-button admin-button--secondary" href="/admin">Back</a>
+    </div>
+
+    <form class="admin-card admin-stack" method="post" action="/api/admin/versions">
+      <label class="admin-field">
+        <span>Copy from</span>
+        <select name="sourceId">
+          {
+            versions.map((version) => (
+              <option value={version.id} selected={version.id === selectedSource?.id}>
+                {version.label}
+              </option>
+            ))
+          }
+        </select>
+      </label>
+      <label class="admin-field">
+        <span>Label</span>
+        <input name="label" required placeholder="Acme senior engineer" />
+      </label>
+      <label class="admin-field">
+        <span>URL slug</span>
+        <input name="slug" required placeholder="acme-senior-engineer" />
+      </label>
+      <button class="admin-button" type="submit">Create version</button>
+    </form>
+  </main>
+</AdminLayout>

@@ -4,9 +4,10 @@ import { marked } from "marked";
 
 interface Props {
   item: Education;
+  index?: number;
 }
 
-const { item } = Astro.props;
+const { item, index } = Astro.props;
 const descriptionHtml = await marked.parse(item.description);
 const shortDescriptionHtml = await marked.parse(item.shortDescription);
 const yearFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -14,7 +15,7 @@ const yearFormatter = new Intl.DateTimeFormat("en-GB", {
 });
 ---
 
-<article class="education-card">
+<article class="education-card" data-cv-path={index !== undefined ? `education[${index}]` : undefined}>
   <div class="education-card__header">
     <div>
       <h3>{item.school}</h3>

@@ -1,0 +1,104 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import { getDefaultStyle, getStyleById, listVersions } from "../../../lib/db";
+import { getDefaultPdfCss, getDefaultSiteCss } from "../../../lib/default-css";
+import { jsonForScript } from "../../../lib/json";
+
+const style = await getStyleById(Astro.params.id ?? "");
+if (!style) {
+  return new Response("Not found", { status: 404 });
+}
+const versions = await listVersions();
+const defaultStyle = await getDefaultStyle();
+---
+
+<AdminLayout title={`Edit ${style.label}`}>
+  <main class="admin-shell admin-shell--editor">
+    <div class="admin-topbar">
+      <div>
+        <h1>{style.label}</h1>
+        <p class="admin-muted">
+          Edit website and PDF CSS. Choose a CV version to preview this style.
+        </p>
+      </div>
+      <div class="admin-actions">
+        <a class="admin-button admin-button--secondary" href="/admin">All versions</a>
+        <a class="admin-button admin-button--secondary" href={`/admin/styles/new?from=${style.id}`}>Copy</a>
+      </div>
+    </div>
+
+    <div id="editor-status"></div>
+    <div class="admin-editor-layout">
+      <div class="admin-editor-main">
+        <div
+          id="style-editor"
+          data-style-id={style.id}
+          data-default={style.isDefault ? "true" : "false"}
+          data-label={style.label}
+        >
+        </div>
+        <aside class="admin-side">
+          <section class="admin-card admin-stack">
+            <h2>Unsaved changes</h2>
+            <div id="live-diff" class="admin-diff"></div>
+          </section>
+          <section class="admin-card admin-stack">
+            <h2>History</h2>
+            <div id="revision-list" class="admin-history"></div>
+            <div id="revision-diff" class="admin-diff"></div>
+          </section>
+        </aside>
+      </div>
+      <aside class="admin-preview-pane admin-card">
+        <div class="admin-preview-toolbar">
+          <div class="admin-preview-surfaces" role="tablist" aria-label="Preview surface">
+            <button class="admin-button admin-button--secondary" type="button" data-preview-surface="site">Website</button>
+            <button class="admin-button admin-button--secondary" type="button" data-preview-surface="pdf">PDF short</button>
+            <button class="admin-button admin-button--secondary" type="button" data-preview-surface="pdf-long">PDF long</button>
+          </div>
+          <div class="admin-actions">
+            <button class="admin-button admin-button--secondary" type="button" id="preview-open-tab">Open tab</button>
+            <button class="admin-button admin-button--secondary" type="button" id="preview-pdf-short">Generate PDF</button>
+            <button class="admin-button admin-button--secondary" type="button" id="preview-pdf-long">Generate long PDF</button>
+          </div>
+        </div>
+        <iframe id="preview-frame" class="admin-preview-frame" title="Live style preview"></iframe>
+      </aside>
+    </div>
+    <script type="application/json" id="style-editor-data" set:html={jsonForScript({
+      label: style.label,
+      siteCss: style.siteCss,
+      pdfCss: style.pdfCss,
+    })} />
+    <script type="application/json" id="style-versions-data" set:html={jsonForScript(
+      versions.map((version) => ({
+        id: version.id,
+        label: version.label,
+        isCanonical: version.isCanonical,
+        data: version.data,
+      })),
+    )} />
+    <script type="application/json" id="style-default-css" set:html={jsonForScript({
+      siteCss: style.isDefault ? getDefaultSiteCss() : defaultStyle.siteCss,
+      pdfCss: style.isDefault ? getDefaultPdfCss() : defaultStyle.pdfCss,
+    })} />
+  </main>
+
+  <div class="admin-savebar" id="admin-savebar">
+    <p id="savebar-summary" class="admin-muted">No unsaved changes</p>
+    <div class="admin-actions">
+      <button class="admin-button admin-button--secondary" type="button" id="discard-button">
+        Discard
+      </button>
+      <button class="admin-button" type="button" id="save-button">
+        <span class="admin-spinner" aria-hidden="true" hidden></span>
+        <span class="admin-save-label">Save changes</span>
+      </button>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { mountStyleEditor } from "../../../scripts/admin-style-editor";
+  mountStyleEditor();
+</script>

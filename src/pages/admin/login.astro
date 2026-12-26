@@ -1,0 +1,25 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { isAdminRequest } from "../../lib/auth";
+
+if (isAdminRequest(Astro.request)) {
+  return Astro.redirect("/admin");
+}
+
+const error = Astro.url.searchParams.get("error");
+---
+
+<AdminLayout title="Admin login">
+  <main class="admin-login">
+    <h1>CV admin</h1>
+    <p class="admin-muted">Sign in to edit the canonical CV and tailored versions.</p>
+    {error && <p class="admin-alert admin-alert--error">Incorrect password.</p>}
+    <form class="admin-stack" method="post" action="/api/admin/login">
+      <label class="admin-field">
+        <span>Password</span>
+        <input type="password" name="password" autocomplete="current-password" required />
+      </label>
+      <button class="admin-button" type="submit">Sign in</button>
+    </form>
+  </main>
+</AdminLayout>
