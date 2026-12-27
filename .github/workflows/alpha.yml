@@ -2,7 +2,7 @@ name: Alpha
 
 on:
   push:
-    branches: [claire]
+    branches: [ai]
 
 permissions:
   contents: read

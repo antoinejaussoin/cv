@@ -41,13 +41,35 @@ const selectedSource =
       </label>
       <label class="admin-field">
         <span>Label</span>
-        <input name="label" required placeholder="Acme senior engineer" />
+        <input
+          id="version-label"
+          name="label"
+          required
+          placeholder="Acme senior engineer"
+          autocomplete="off"
+        />
       </label>
-      <label class="admin-field">
-        <span>URL slug</span>
-        <input name="slug" required placeholder="acme-senior-engineer" />
-      </label>
+      <p class="admin-muted admin-slug-preview">
+        URL slug: <code id="slug-preview">—</code>
+      </p>
       <button class="admin-button" type="submit">Create version</button>
     </form>
   </main>
 </AdminLayout>
+
+<script>
+  import { slugify } from "../../lib/slug";
+
+  const labelInput = document.getElementById("version-label");
+  const slugPreview = document.getElementById("slug-preview");
+
+  function updateSlugPreview() {
+    if (!(labelInput instanceof HTMLInputElement) || !slugPreview) {
+      return;
+    }
+    slugPreview.textContent = slugify(labelInput.value) || "—";
+  }
+
+  labelInput?.addEventListener("input", updateSlugPreview);
+  updateSlugPreview();
+</script>

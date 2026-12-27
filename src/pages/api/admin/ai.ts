@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { editCvWithClaude } from "../../../lib/claude";
+import { longJsonResponse } from "../../../lib/long-json";
 import { safeParseCv } from "../../../lib/validate";
 
 export const POST: APIRoute = async ({ request }) => {
@@ -14,11 +15,7 @@ export const POST: APIRoute = async ({ request }) => {
     return Response.json({ error: parsed.error }, { status: 400 });
   }
 
-  try {
-    const cv = await editCvWithClaude(parsed.data, prompt);
-    return Response.json({ cv });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Claude request failed";
-    return Response.json({ error: message }, { status: 400 });
-  }
+  return longJsonResponse(async () => ({
+    cv: await editCvWithClaude(parsed.data, prompt),
+  }));
 };
